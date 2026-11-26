@@ -1,0 +1,165 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../features/exercises/presentation/screens/breathing_exercise_screen.dart';
+import '../../features/exercises/presentation/screens/exercises_screen.dart';
+import '../../features/exercises/presentation/screens/grounding_exercise_screen.dart';
+import '../../features/exercises/presentation/screens/mindful_pause_screen.dart';
+import '../../features/exercises/presentation/screens/thought_reframe_screen.dart';
+import '../../features/habits/presentation/screens/habits_screen.dart';
+import '../../features/habits/presentation/screens/sleep_tracker_screen.dart';
+import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/insights/presentation/screens/insights_screen.dart';
+import '../../features/journal/presentation/screens/journal_detail_screen.dart';
+import '../../features/journal/presentation/screens/journal_form_screen.dart';
+import '../../features/mood/presentation/screens/mood_history_screen.dart';
+import '../../features/profile/presentation/screens/notification_settings_screen.dart';
+import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/thought_journal/presentation/screens/journal_hub_screen.dart';
+import '../../features/thought_journal/presentation/screens/thought_detail_screen.dart';
+import '../../features/thought_journal/presentation/screens/thought_form_screen.dart';
+import '../widgets/bottom_nav_shell.dart';
+
+final _rootNavigatorKey = GlobalKey<NavigatorState>();
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  return GoRouter(
+    navigatorKey: _rootNavigatorKey,
+    initialLocation: '/',
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return BottomNavShell(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/',
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/journal',
+                builder: (context, state) {
+                  final tabParam = state.uri.queryParameters['tab'];
+                  final initialTab = tabParam == 'daily' ? 1 : 0;
+                  return JournalHubScreen(initialTab: initialTab);
+                },
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/insights',
+                builder: (context, state) => const InsightsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/exercises',
+                builder: (context, state) => const ExercisesScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/profile',
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/mood/history',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const MoodHistoryScreen(),
+      ),
+      GoRoute(
+        path: '/sleep',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const SleepTrackerScreen(),
+      ),
+      GoRoute(
+        path: '/habits',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const HabitsScreen(),
+      ),
+      GoRoute(
+        path: '/exercises/breathing',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const BreathingExerciseScreen(),
+      ),
+      GoRoute(
+        path: '/exercises/grounding',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const GroundingExerciseScreen(),
+      ),
+      GoRoute(
+        path: '/exercises/reframe',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ThoughtReframeScreen(),
+      ),
+      GoRoute(
+        path: '/exercises/pause',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const MindfulPauseScreen(),
+      ),
+      GoRoute(
+        path: '/profile/notifications',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const NotificationSettingsScreen(),
+      ),
+      GoRoute(
+        path: '/journal/quick',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            const ThoughtFormScreen(isQuickCapture: true),
+      ),
+      GoRoute(
+        path: '/journal/new',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ThoughtFormScreen(),
+      ),
+      GoRoute(
+        path: '/journal/thought/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            ThoughtDetailScreen(thoughtId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/journal/thought/:id/edit',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            ThoughtFormScreen(thoughtId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: '/journal/daily/new',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => JournalFormScreen(
+          initialPrompt: state.uri.queryParameters['prompt'],
+        ),
+      ),
+      GoRoute(
+        path: '/journal/daily/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            JournalDetailScreen(entryId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/journal/daily/:id/edit',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            JournalFormScreen(entryId: state.pathParameters['id']),
+      ),
+    ],
+  );
+});

@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
+
+/// Styled 1-to-10 emotional intensity slider with color feedback.
+class IntensitySlider extends StatelessWidget {
+  const IntensitySlider({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  Color _colorForValue(int v) {
+    if (v <= 3) return AppColors.success;
+    if (v <= 6) return AppColors.warning;
+    return AppColors.error;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = _colorForValue(value);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: theme.textTheme.labelLarge),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                '$value / 10',
+                style: theme.textTheme.labelLarge?.copyWith(color: color),
+              ),
+            ),
+          ],
+        ),
+        Slider(
+          value: value.toDouble(),
+          min: 1,
+          max: 10,
+          divisions: 9,
+          activeColor: color,
+          label: '$value',
+          onChanged: (v) => onChanged(v.round()),
+        ),
+      ],
+    );
+  }
+}
