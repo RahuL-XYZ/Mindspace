@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../data/onboarding_pages.dart';
 import 'onboarding_illustration.dart';
 
@@ -10,10 +11,12 @@ class OnboardingPageView extends StatelessWidget {
     super.key,
     required this.page,
     required this.isActive,
+    this.nameController,
   });
 
   final OnboardingPageData page;
   final bool isActive;
+  final TextEditingController? nameController;
 
   @override
   Widget build(BuildContext context) {
@@ -45,28 +48,39 @@ class OnboardingPageView extends StatelessWidget {
             ),
           ),
           Expanded(
-            flex: 3,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: [
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  page.title,
-                  textAlign: TextAlign.center,
-                  style: textTheme.headlineLarge?.copyWith(
-                    color: colors.textPrimary,
+            flex: 4,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    page.title,
+                    textAlign: TextAlign.center,
+                    style: textTheme.headlineLarge?.copyWith(
+                      color: colors.textPrimary,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  page.subtitle,
-                  textAlign: TextAlign.center,
-                  style: textTheme.bodyLarge?.copyWith(
-                    color: colors.textSecondary,
-                    height: 1.55,
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    page.subtitle,
+                    textAlign: TextAlign.center,
+                    style: textTheme.bodyLarge?.copyWith(
+                      color: colors.textSecondary,
+                      height: 1.55,
+                    ),
                   ),
-                ),
-              ],
+                  if (nameController != null) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    AppTextField(
+                      controller: nameController!,
+                      hint: 'What should we call you? (optional)',
+                      prefixIcon: const Icon(Icons.person_outline_rounded),
+                      textInputAction: TextInputAction.done,
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
         ],

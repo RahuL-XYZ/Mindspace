@@ -12,6 +12,8 @@ class AppButton extends StatelessWidget {
     this.isOutlined = false,
     this.isFullWidth = true,
     this.backgroundColor,
+    this.isLoading = false,
+    this.loadingLabel,
   });
 
   final String label;
@@ -20,18 +22,52 @@ class AppButton extends StatelessWidget {
   final bool isOutlined;
   final bool isFullWidth;
   final Color? backgroundColor;
+  final bool isLoading;
+  final String? loadingLabel;
 
   @override
   Widget build(BuildContext context) {
-    final child = icon != null
+    final colors = context.mindspaceColors;
+    final effectiveOnPressed = isLoading ? null : onPressed;
+    final spinnerColor = isOutlined
+        ? colors.textPrimary
+        : (backgroundColor != null
+            ? colors.inkButtonForeground
+            : Theme.of(context).colorScheme.onPrimary);
+
+    final Widget content = isLoading
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: spinnerColor,
+                ),
+              ),
+              if (loadingLabel != null) ...[
+                const SizedBox(width: AppDimensions.sm),
+                Text(loadingLabel!),
+              ] else ...[
+                const SizedBox(width: AppDimensions.sm),
+                Text(label),
+              ],
+            ],
+          )
+        : Text(label);
+
+    final child = (!isLoading && icon != null)
         ? (isOutlined
             ? OutlinedButton.icon(
-                onPressed: onPressed,
+                onPressed: effectiveOnPressed,
                 icon: Icon(icon, size: AppDimensions.iconSm),
                 label: Text(label),
               )
             : FilledButton.icon(
-                onPressed: onPressed,
+                onPressed: effectiveOnPressed,
                 style: backgroundColor != null
                     ? FilledButton.styleFrom(backgroundColor: backgroundColor)
                     : null,
@@ -39,13 +75,13 @@ class AppButton extends StatelessWidget {
                 label: Text(label),
               ))
         : (isOutlined
-            ? OutlinedButton(onPressed: onPressed, child: Text(label))
+            ? OutlinedButton(onPressed: effectiveOnPressed, child: content)
             : FilledButton(
-                onPressed: onPressed,
+                onPressed: effectiveOnPressed,
                 style: backgroundColor != null
                     ? FilledButton.styleFrom(backgroundColor: backgroundColor)
                     : null,
-                child: Text(label),
+                child: content,
               ));
 
     if (isFullWidth) {

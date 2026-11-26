@@ -19,17 +19,26 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final PageController _pageController = PageController();
+  final TextEditingController _nameController = TextEditingController();
   int _currentPage = 0;
+  bool _finishing = false;
 
   bool get _isLastPage => _currentPage == onboardingPages.length - 1;
 
   @override
   void dispose() {
     _pageController.dispose();
+    _nameController.dispose();
     super.dispose();
   }
 
   Future<void> _finishOnboarding() async {
+    if (_finishing) return;
+    setState(() => _finishing = true);
+    final enteredName = _nameController.text.trim();
+    if (enteredName.isNotEmpty) {
+      await ref.read(settingsProvider.notifier).setUserName(enteredName);
+    }
     await ref.read(settingsProvider.notifier).completeOnboarding();
     if (mounted) {
       context.go('/');
@@ -98,9 +107,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     setState(() => _currentPage = index);
                   },
                   itemBuilder: (context, index) {
+                    final isLast = index == onboardingPages.length - 1;
                     return OnboardingPageView(
                       page: onboardingPages[index],
                       isActive: index == _currentPage,
+                      nameController: isLast ? _nameController : null,
                     );
                   },
                 ),
@@ -137,6 +148,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             ? Icons.check_rounded
                             : Icons.arrow_forward_rounded,
                         backgroundColor: colors.inkButton,
+                        isLoading: _finishing,
+                        loadingLabel: 'Setting up...',
                         onPressed: _nextPage,
                       ),
                     ),

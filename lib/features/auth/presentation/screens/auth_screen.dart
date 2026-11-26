@@ -6,6 +6,7 @@ import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_app_bar.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../profile/providers/settings_provider.dart';
@@ -110,6 +111,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
+    final syncState = ref.watch(syncControllerProvider);
+    final isBusy = authState.isLoading || syncState.isSyncing;
     final theme = Theme.of(context);
     final colors = context.mindspaceColors;
 
@@ -124,6 +127,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           child: ListView(
             padding: const EdgeInsets.all(AppDimensions.xl),
             children: [
+              Center(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+                  child: Image.asset(
+                    'assets/images/app_logo_wordmark.png',
+                    height: 120,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppDimensions.lg),
               AppCard(
                 variant: AppCardVariant.limeGradient,
                 padding: const EdgeInsets.all(AppDimensions.lg),
@@ -236,8 +250,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
-                            onPressed:
-                                authState.isLoading ? null : _forgotPassword,
+                            onPressed: isBusy ? null : _forgotPassword,
                             child: const Text('Forgot password?'),
                           ),
                         ),
@@ -260,17 +273,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         ),
                       ],
                       const SizedBox(height: AppDimensions.xl),
-                      FilledButton(
-                        onPressed: authState.isLoading ? null : _submit,
-                        child: Text(
-                          authState.isLoading
-                              ? 'Please wait...'
-                              : (_isSignUp ? 'Create Account' : 'Sign In'),
-                        ),
+                      AppButton(
+                        label: _isSignUp ? 'Create Account' : 'Sign In',
+                        isLoading: isBusy,
+                        loadingLabel:
+                            syncState.isSyncing ? 'Syncing...' : 'Please wait...',
+                        onPressed: _submit,
                       ),
                       const SizedBox(height: AppDimensions.md),
                       TextButton(
-                        onPressed: authState.isLoading
+                        onPressed: isBusy
                             ? null
                             : () {
                                 ref

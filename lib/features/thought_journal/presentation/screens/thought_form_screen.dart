@@ -8,6 +8,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_app_bar.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../data/models/thought_entry.dart';
 import '../../providers/thought_provider.dart';
@@ -182,7 +183,13 @@ class _ThoughtFormScreenState extends ConsumerState<ThoughtFormScreen> {
           actions: [
             TextButton(
               onPressed: _saving ? null : _save,
-              child: const Text('Save'),
+              child: _saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Save'),
             ),
           ],
         ),
@@ -334,18 +341,11 @@ class _ThoughtFormScreenState extends ConsumerState<ThoughtFormScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.xxl),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _saving ? null : _save,
-                child: Text(
-                  _saving
-                      ? 'Saving...'
-                      : isEditing
-                          ? 'Update Thought'
-                          : 'Save Thought',
-                ),
-              ),
+            AppButton(
+              label: isEditing ? 'Update Thought' : 'Save Thought',
+              isLoading: _saving,
+              loadingLabel: 'Saving...',
+              onPressed: _save,
             ),
             const SizedBox(height: AppSpacing.md),
             Text(

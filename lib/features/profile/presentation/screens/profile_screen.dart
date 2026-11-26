@@ -104,9 +104,8 @@ class ProfileScreen extends ConsumerWidget {
         : null;
     final theme = Theme.of(context);
     final colors = context.mindspaceColors;
-    final initial = settings.userName.trim().isNotEmpty
-        ? settings.userName.trim()[0].toUpperCase()
-        : 'M';
+    final hasName = settings.hasUserName;
+    final trimmedName = settings.userName.trim();
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -128,6 +127,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppDimensions.lg),
             AppCard(
+              onTap: () => _editName(context, ref, settings.userName),
               padding: const EdgeInsets.all(AppDimensions.lg),
               child: Row(
                 children: [
@@ -140,12 +140,18 @@ class ProfileScreen extends ConsumerWidget {
                       border: Border.all(color: colors.border, width: 1.5),
                     ),
                     child: Center(
-                      child: Text(
-                        initial,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      child: hasName
+                          ? Text(
+                              trimmedName[0].toUpperCase(),
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            )
+                          : Icon(
+                              Icons.person_outline_rounded,
+                              size: 26,
+                              color: colors.textPrimary,
+                            ),
                     ),
                   ),
                   const SizedBox(width: AppDimensions.md),
@@ -154,8 +160,12 @@ class ProfileScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          settings.userName,
-                          style: theme.textTheme.titleLarge,
+                          hasName ? trimmedName : 'Set your name',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: hasName
+                                ? colors.textPrimary
+                                : colors.textSecondary,
+                          ),
                         ),
                         Text(
                           'Local-first private space',
@@ -284,16 +294,14 @@ class ProfileScreen extends ConsumerWidget {
                         Row(
                           children: [
                             Expanded(
-                              child: FilledButton.icon(
-                                onPressed: syncState.isSyncing
-                                    ? null
-                                    : () => ref
-                                        .read(syncControllerProvider.notifier)
-                                        .syncNow(),
-                                icon: const Icon(Icons.sync_rounded, size: 18),
-                                label: Text(
-                                  syncState.isSyncing ? 'Syncing...' : 'Sync Now',
-                                ),
+                              child: AppButton(
+                                label: 'Sync Now',
+                                icon: Icons.sync_rounded,
+                                isLoading: syncState.isSyncing,
+                                loadingLabel: 'Syncing...',
+                                onPressed: () => ref
+                                    .read(syncControllerProvider.notifier)
+                                    .syncNow(),
                               ),
                             ),
                             const SizedBox(width: AppDimensions.sm),
@@ -442,14 +450,38 @@ class ProfileScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(AppStrings.appName, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: AppDimensions.xs),
-                  Text(
-                    AppStrings.tagline,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.asset(
+                          'assets/images/app_logo_icon.png',
+                          width: 48,
+                          height: 48,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      const SizedBox(width: AppDimensions.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppStrings.appName,
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              AppStrings.tagline,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: AppDimensions.md),
                   Text(

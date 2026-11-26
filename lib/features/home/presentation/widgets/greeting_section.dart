@@ -19,8 +19,8 @@ class GreetingSection extends StatelessWidget {
     final now = DateTime.now();
     final theme = Theme.of(context);
     final colors = context.mindspaceColors;
-    final initial =
-        userName.trim().isNotEmpty ? userName.trim()[0].toUpperCase() : 'M';
+    final trimmedName = userName.trim();
+    final hasName = trimmedName.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -38,13 +38,19 @@ class GreetingSection extends StatelessWidget {
                   border: Border.all(color: colors.border, width: 1.5),
                 ),
                 child: Center(
-                  child: Text(
-                    initial,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: colors.textPrimary,
-                    ),
-                  ),
+                  child: hasName
+                      ? Text(
+                          trimmedName[0].toUpperCase(),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: colors.textPrimary,
+                          ),
+                        )
+                      : Icon(
+                          Icons.person_outline_rounded,
+                          size: 22,
+                          color: colors.textPrimary,
+                        ),
                 ),
               ),
             ),
@@ -60,7 +66,7 @@ class GreetingSection extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '$userName ☀️',
+                    hasName ? '$trimmedName ☀️' : 'Welcome ☀️',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: colors.textPrimary,

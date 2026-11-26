@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/mood_selector.dart';
 import '../../../thought_journal/data/models/thought_entry.dart';
 import '../../data/models/mood_entry.dart';
@@ -161,12 +162,11 @@ class _MoodCheckinSheetState extends ConsumerState<MoodCheckinSheet> {
               ),
             ),
             const SizedBox(height: AppDimensions.xl),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _saving ? null : _save,
-                child: Text(_saving ? 'Saving...' : 'Save Check-in'),
-              ),
+            AppButton(
+              label: 'Save Check-in',
+              isLoading: _saving,
+              loadingLabel: 'Saving...',
+              onPressed: _save,
             ),
           ],
         ),

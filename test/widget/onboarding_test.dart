@@ -70,11 +70,17 @@ void main() {
     expect(find.text('Your Space, Your Pace'), findsOneWidget);
     expect(find.text('Get Started'), findsOneWidget);
 
-    // Tap Get Started -> navigates to Home & persists flag
+    // Enter local user name
+    await tester.enterText(find.byType(TextFormField), 'Rahul');
+    await tester.pump();
+
+    // Tap Get Started -> navigates to Home & persists flag + name
     await tester.tap(find.text('Get Started'));
     await tester.pumpAndSettle();
 
     expect(prefs.getBool('mindspace_onboarding_done'), isTrue);
+    expect(prefs.getString('mindspace_user_name'), 'Rahul');
+    expect(find.text('Rahul ☀️'), findsOneWidget);
     expect(find.text('How are you feeling?'), findsOneWidget);
   });
 

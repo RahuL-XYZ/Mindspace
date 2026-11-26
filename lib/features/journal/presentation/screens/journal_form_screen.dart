@@ -8,6 +8,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_app_bar.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../data/models/journal_entry.dart';
 import '../../providers/journal_provider.dart';
@@ -148,7 +149,13 @@ class _JournalFormScreenState extends ConsumerState<JournalFormScreen> {
           actions: [
             TextButton(
               onPressed: _saving ? null : _save,
-              child: const Text('Save'),
+              child: _saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Save'),
             ),
           ],
         ),
@@ -228,18 +235,11 @@ class _JournalFormScreenState extends ConsumerState<JournalFormScreen> {
               maxLines: 4,
             ),
             const SizedBox(height: AppSpacing.xxl),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _saving ? null : _save,
-                child: Text(
-                  _saving
-                      ? 'Saving...'
-                      : isEditing
-                          ? 'Update Entry'
-                          : 'Save Entry',
-                ),
-              ),
+            AppButton(
+              label: isEditing ? 'Update Entry' : 'Save Entry',
+              isLoading: _saving,
+              loadingLabel: 'Saving...',
+              onPressed: _save,
             ),
             const SizedBox(height: AppSpacing.xxl),
           ],

@@ -9,13 +9,15 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
 class SettingsState {
   const SettingsState({
     this.themeMode = ThemeMode.system,
-    this.userName = 'Friend',
+    this.userName = '',
     this.hasCompletedOnboarding = false,
   });
 
   final ThemeMode themeMode;
   final String userName;
   final bool hasCompletedOnboarding;
+
+  bool get hasUserName => userName.trim().isNotEmpty;
 
   SettingsState copyWith({
     ThemeMode? themeMode,
@@ -40,7 +42,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
   SettingsState build() {
     final prefs = ref.watch(sharedPreferencesProvider);
     final themeIndex = prefs.getInt(_themeKey) ?? ThemeMode.system.index;
-    final name = prefs.getString(_nameKey) ?? 'Friend';
+    final name = prefs.getString(_nameKey) ?? '';
     final onboarded = prefs.getBool(_onboardingKey) ?? false;
     return SettingsState(
       themeMode: ThemeMode.values[themeIndex.clamp(0, 2)],
@@ -56,7 +58,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
   }
 
   Future<void> setUserName(String name) async {
-    final clean = name.trim().isEmpty ? 'Friend' : name.trim();
+    final clean = name.trim();
     final prefs = ref.read(sharedPreferencesProvider);
     await prefs.setString(_nameKey, clean);
     state = state.copyWith(userName: clean);
