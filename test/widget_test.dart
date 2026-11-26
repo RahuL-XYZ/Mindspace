@@ -39,7 +39,9 @@ void main() {
 
   testWidgets('ThemeMode switches and persists via SettingsNotifier',
       (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      'mindspace_onboarding_done': true,
+    });
     final prefs = await SharedPreferences.getInstance();
 
     await tester.pumpWidget(

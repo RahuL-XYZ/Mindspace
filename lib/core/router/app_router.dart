@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/auth/presentation/screens/auth_screen.dart';
 import '../../features/exercises/presentation/screens/breathing_exercise_screen.dart';
 import '../../features/exercises/presentation/screens/exercises_screen.dart';
 import '../../features/exercises/presentation/screens/grounding_exercise_screen.dart';
@@ -13,8 +14,10 @@ import '../../features/insights/presentation/screens/insights_screen.dart';
 import '../../features/journal/presentation/screens/journal_detail_screen.dart';
 import '../../features/journal/presentation/screens/journal_form_screen.dart';
 import '../../features/mood/presentation/screens/mood_history_screen.dart';
+import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/profile/presentation/screens/notification_settings_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/profile/providers/settings_provider.dart';
 import '../../features/thought_journal/presentation/screens/journal_hub_screen.dart';
 import '../../features/thought_journal/presentation/screens/thought_detail_screen.dart';
 import '../../features/thought_journal/presentation/screens/thought_form_screen.dart';
@@ -22,10 +25,30 @@ import '../widgets/bottom_nav_shell.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
+class _OnboardingRefreshNotifier extends ChangeNotifier {
+  _OnboardingRefreshNotifier(Ref ref) {
+    ref.listen<bool>(
+      settingsProvider.select((s) => s.hasCompletedOnboarding),
+      (_, _) => notifyListeners(),
+    );
+  }
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final refreshNotifier = _OnboardingRefreshNotifier(ref);
+  ref.onDispose(refreshNotifier.dispose);
+
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/',
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) {
+      final onboarded = ref.read(settingsProvider).hasCompletedOnboarding;
+      final isOnboarding = state.matchedLocation == '/onboarding';
+      if (!onboarded && !isOnboarding) return '/onboarding';
+      if (onboarded && isOnboarding) return '/';
+      return null;
+    },
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -77,6 +100,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/onboarding',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/auth',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const AuthScreen(),
       ),
       GoRoute(
         path: '/mood/history',

@@ -64,7 +64,9 @@ void main() {
 
   testWidgets('MindspaceApp renders Home and navigates across all 5 tabs',
       (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      'mindspace_onboarding_done': true,
+    });
     final prefs = await SharedPreferences.getInstance();
 
     await tester.pumpWidget(
