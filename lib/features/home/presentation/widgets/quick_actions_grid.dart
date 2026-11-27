@@ -99,7 +99,7 @@ class _ActionCard extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   color: badgeColor.withValues(alpha: 0.85),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusCommon),
                 ),
                 child: Icon(
                   icon,

@@ -47,7 +47,7 @@ class _DailyAffirmationCardState extends State<DailyAffirmationCard> {
             height: 44,
             decoration: BoxDecoration(
               color: colors.surface.withValues(alpha: 0.75),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppDimensions.radiusCommon),
             ),
             child: Icon(
               Icons.spa_rounded,

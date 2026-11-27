@@ -203,8 +203,9 @@ class _GroundingExerciseScreenState extends State<GroundingExerciseScreen> {
                                         padding: const EdgeInsets.all(10),
                                         decoration: BoxDecoration(
                                           color: colors.primarySoft,
-                                          borderRadius:
-                                              BorderRadius.circular(14),
+                                          borderRadius: BorderRadius.circular(
+                                            AppDimensions.radiusCommon,
+                                          ),
                                         ),
                                         child: Icon(
                                           step.icon,

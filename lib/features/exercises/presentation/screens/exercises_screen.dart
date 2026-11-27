@@ -272,7 +272,7 @@ class _ExerciseTile extends StatelessWidget {
               color: item.isFeatured
                   ? colors.surface.withValues(alpha: 0.8)
                   : item.badgeColor.withValues(alpha: 0.22),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppDimensions.radiusCommon),
             ),
             child: Icon(
               item.icon,

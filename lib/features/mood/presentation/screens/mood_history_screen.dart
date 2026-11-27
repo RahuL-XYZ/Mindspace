@@ -257,13 +257,14 @@ class _MoodCalendarCard extends StatelessWidget {
 
               return InkWell(
                 onTap: () => onDaySelected(date),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppDimensions.radiusCommon),
                 child: Container(
                   decoration: BoxDecoration(
                     color: isSelected
                         ? colors.primary
                         : mood?.color.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius:
+                        BorderRadius.circular(AppDimensions.radiusCommon),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,

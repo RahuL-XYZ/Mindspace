@@ -34,6 +34,7 @@ flutter_launcher_icons:
   android: true
   ios: true
   remove_alpha_ios: true
+  background_color_ios: "#E1D3C6"
   image_path: "assets/images/app_logo_icon.png"
   adaptive_icon_background: "#E1D3C6"
   adaptive_icon_foreground: "assets/images/app_logo_icon.png"

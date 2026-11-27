@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_dimensions.dart';
 
 /// Styled 1-to-10 emotional intensity slider with color feedback.
 class IntensitySlider extends StatelessWidget {
@@ -36,7 +37,7 @@ class IntensitySlider extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppDimensions.radiusCommon),
               ),
               child: Text(
                 '$value / 10',

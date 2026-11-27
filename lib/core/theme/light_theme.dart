@@ -169,7 +169,9 @@ ThemeData buildLightTheme() {
         return Colors.transparent;
       }),
       checkColor: WidgetStateProperty.all(mc.textPrimary),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppDimensions.radiusCommon),
+      ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: mc.surface,

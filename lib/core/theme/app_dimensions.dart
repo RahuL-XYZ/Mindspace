@@ -9,13 +9,14 @@ abstract final class AppDimensions {
   static const double xxxl = 32.0;
   static const double huge = 48.0;
 
-  // Radii matching reference cards, pills, and floating navigation bar
-  static const double radiusXs = 8.0;
-  static const double radiusSm = 14.0;
-  static const double radiusMd = 20.0;
-  static const double radiusLg = 24.0;
-  static const double radiusXl = 30.0;
-  static const double radiusPill = 999.0;
+  // Unified 5px corner radius across all cards, buttons, inputs, and sheets
+  static const double radiusCommon = 20.0;
+  static const double radiusXs = radiusCommon;
+  static const double radiusSm = radiusCommon;
+  static const double radiusMd = radiusCommon;
+  static const double radiusLg = radiusCommon;
+  static const double radiusXl = radiusCommon;
+  static const double radiusPill = radiusCommon;
 
   // Component sizing
   static const double minTouchTarget = 48.0;

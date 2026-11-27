@@ -201,7 +201,9 @@ class ProfileScreen extends ConsumerWidget {
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
                                 color: colors.secondarySoft,
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(
+                                  AppDimensions.radiusCommon,
+                                ),
                               ),
                               child: Icon(
                                 Icons.cloud_off_outlined,
@@ -248,7 +250,9 @@ class ProfileScreen extends ConsumerWidget {
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
                                 color: colors.secondarySoft,
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(
+                                  AppDimensions.radiusCommon,
+                                ),
                               ),
                               child: Icon(
                                 Icons.cloud_done_outlined,
@@ -373,7 +377,9 @@ class ProfileScreen extends ConsumerWidget {
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: colors.primarySoft,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(
+                        AppDimensions.radiusCommon,
+                      ),
                     ),
                     child: Icon(
                       Icons.notifications_none_rounded,
@@ -414,7 +420,9 @@ class ProfileScreen extends ConsumerWidget {
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: AppColors.error.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(
+                        AppDimensions.radiusCommon,
+                      ),
                     ),
                     child: const Icon(
                       Icons.delete_forever_outlined,
@@ -453,7 +461,9 @@ class ProfileScreen extends ConsumerWidget {
                   Row(
                     children: [
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(
+                          AppDimensions.radiusCommon,
+                        ),
                         child: Image.asset(
                           'assets/images/app_logo_icon.png',
                           width: 48,

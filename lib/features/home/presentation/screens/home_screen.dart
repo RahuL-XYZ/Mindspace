@@ -141,18 +141,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       await ref
                           .read(moodListProvider.notifier)
                           .addMood(mood: mood);
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Checked in as ${mood.label}'),
-                            behavior: SnackBarBehavior.floating,
-                            action: SnackBarAction(
-                              label: 'History',
-                              onPressed: () => context.push('/mood/history'),
-                            ),
-                          ),
-                        );
-                      }
                     },
                   ),
                 ],

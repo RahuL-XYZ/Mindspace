@@ -147,7 +147,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: colors.surface.withValues(alpha: 0.8),
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius:
+                            BorderRadius.circular(AppDimensions.radiusCommon),
                       ),
                       child: Icon(
                         Icons.cloud_done_outlined,
