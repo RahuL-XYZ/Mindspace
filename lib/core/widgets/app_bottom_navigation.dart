@@ -14,8 +14,7 @@ class AppNavDestination {
   final String label;
 }
 
-/// Floating pill-shaped bottom navigation bar matching the reference UI,
-/// featuring the signature lime-to-yellow radial glow behind the active icon.
+/// Floating bottom navigation bar with a lime-to-yellow radial glow behind the active icon.
 class AppBottomNavigation extends StatelessWidget {
   const AppBottomNavigation({
     super.key,

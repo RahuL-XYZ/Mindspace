@@ -105,7 +105,7 @@ class InsightsScreen extends ConsumerWidget {
                   icon: Icons.insights_rounded,
                   title: 'No insights for this period',
                   subtitle:
-                      'Record moods, thoughts, journals, or sleep to see honest patterns from your own data.',
+                      'Record moods, thoughts, journals, or sleep to see patterns in your data.',
                 ),
               )
             else ...[

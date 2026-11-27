@@ -3,7 +3,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_dimensions.dart';
 import 'app_card.dart';
 
-/// Compact metric card matching the reference's "Focus Time / Mood Level" inner cards.
+/// Compact metric card displaying an icon, value, and label.
 class StatsCard extends StatelessWidget {
   const StatsCard({
     super.key,

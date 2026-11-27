@@ -9,8 +9,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../providers/exercises_provider.dart';
 
-/// Calm Your Mind — Wellness Exercises hub styled after Screen 2
-/// ("Meditation & Mindfulness") of the reference design.
+/// Calm Your Mind — Wellness Exercises hub.
 class ExercisesScreen extends ConsumerStatefulWidget {
   const ExercisesScreen({super.key});
 

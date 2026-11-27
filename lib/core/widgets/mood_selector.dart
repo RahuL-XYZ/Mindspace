@@ -4,7 +4,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_dimensions.dart';
 import 'mood_face_icon.dart';
 
-/// Reusable 5-option mood selector using the reference's expressive circular mood faces.
+/// 5-option mood selector rendered with [MoodFaceIcon].
 class MoodSelector extends StatelessWidget {
   const MoodSelector({
     super.key,

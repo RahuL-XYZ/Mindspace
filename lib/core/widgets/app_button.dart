@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimensions.dart';
 
-/// Pill-shaped primary button matching the reference UI's tactile dark/amber buttons.
+/// Primary action button with optional icon and loading spinner.
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,

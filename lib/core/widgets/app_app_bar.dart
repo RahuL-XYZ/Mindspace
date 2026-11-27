@@ -3,7 +3,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_dimensions.dart';
 import 'app_button.dart';
 
-/// Reference-styled top app bar with optional circular back button and actions.
+/// Top app bar with optional circular back button and actions.
 class MindspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
   const MindspaceAppBar({
     super.key,

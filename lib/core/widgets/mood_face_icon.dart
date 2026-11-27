@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../features/mood/data/models/mood_entry.dart';
 
-/// Custom-painted expressive circular mood face matching the illustrated
-/// mood avatars in the Mindspace reference design.
+/// Custom-painted circular mood face for each [MoodLevel].
 class MoodFaceIcon extends StatelessWidget {
   const MoodFaceIcon({
     super.key,

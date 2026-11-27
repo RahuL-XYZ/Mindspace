@@ -5,7 +5,7 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/app_button.dart';
 
-/// Reference-styled top greeting bar + expressive "Balance Your Mind and Life" headline.
+/// Top greeting bar and headline for the Home screen.
 class GreetingSection extends StatelessWidget {
   const GreetingSection({
     super.key,

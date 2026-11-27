@@ -36,14 +36,14 @@ final List<OnboardingPageData> onboardingPages = [
   OnboardingPageData(
     title: 'Reflect & Grow',
     subtitle:
-        'Build daily habits, capture your insights, and discover patterns in your journey.',
+        'Build daily habits, log reflections, and spot patterns over time.',
     illustrationType: OnboardingIllustrationType.growthSprout,
     accentColorBuilder: (colors) => colors.secondary,
   ),
   OnboardingPageData(
     title: 'Your Space, Your Pace',
     subtitle:
-        'No pressure. No notifications you don\'t want. Just a gentle companion for your mind.',
+        'No pressure. No unwanted notifications. Just a quiet space to check in.',
     illustrationType: OnboardingIllustrationType.moodConstellation,
     accentColorBuilder: (colors) => colors.accentBlue,
   ),

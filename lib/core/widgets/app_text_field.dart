@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimensions.dart';
 
-/// Pill-shaped search bar matching the reference Meditation & Mindfulness search bar.
+/// Search bar with clear action and optional trailing widget.
 class AppSearchBar extends StatelessWidget {
   const AppSearchBar({
     super.key,
