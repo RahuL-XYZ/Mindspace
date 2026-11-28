@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/services/notification_service.dart';
 import 'settings_provider.dart';
 
 class ReminderPreference {
@@ -86,12 +87,18 @@ class NotificationSettingsNotifier extends Notifier<List<ReminderPreference>> {
   }
 
   Future<void> setEnabled(String id, bool value) async {
+    final notificationService = ref.read(notificationServiceProvider);
+    if (value) {
+      await notificationService.requestPermissions();
+    }
     final prefs = ref.read(sharedPreferencesProvider);
     await prefs.setBool('notif_${id}_enabled', value);
     state = [
       for (final item in state)
         if (item.id == id) item.copyWith(enabled: value) else item,
     ];
+    final updated = state.firstWhere((e) => e.id == id);
+    await notificationService.syncReminder(updated);
   }
 
   Future<void> setTime(String id, TimeOfDay time) async {
@@ -105,6 +112,8 @@ class NotificationSettingsNotifier extends Notifier<List<ReminderPreference>> {
         else
           item,
     ];
+    final updated = state.firstWhere((e) => e.id == id);
+    await ref.read(notificationServiceProvider).syncReminder(updated);
   }
 
   /// Computes the next wall-clock occurrence for a reminder after [from].

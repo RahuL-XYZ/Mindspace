@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/services/notification_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/theme/app_dimensions.dart';
@@ -67,7 +68,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
 
     if (ok && mounted) {
-      // Trigger initial two-way cloud sync right after sign-in
+      // Save FCM token for this user and trigger initial two-way cloud sync.
+      await ref.read(notificationServiceProvider).syncFcmTokenForCurrentUser();
       await ref.read(syncControllerProvider.notifier).syncNow();
       if (mounted) {
         context.pop();
