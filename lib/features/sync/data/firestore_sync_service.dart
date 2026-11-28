@@ -40,6 +40,8 @@ class FirestoreSyncService {
     return FirebaseFirestore.instance.collection('users').doc(uid);
   }
 
+  bool get isSignedIn => _userDoc() != null;
+
   /// Performs a full two-way merge between local Hive storage and Firestore.
   Future<void> syncAll() async {
     final userDoc = _userDoc();
@@ -53,6 +55,111 @@ class FirestoreSyncService {
       _syncHabitCompletions(userDoc),
       _syncSleep(userDoc),
     ]);
+  }
+
+  Future<void> pushMood(MoodEntry entry) async {
+    final userDoc = _userDoc();
+    if (userDoc == null) return;
+    await userDoc
+        .collection('moods')
+        .doc(entry.id)
+        .set(_moodToMap(entry), SetOptions(merge: true));
+  }
+
+  Future<void> pushThought(ThoughtEntry entry) async {
+    final userDoc = _userDoc();
+    if (userDoc == null) return;
+    await userDoc
+        .collection('thoughts')
+        .doc(entry.id)
+        .set(_thoughtToMap(entry), SetOptions(merge: true));
+  }
+
+  Future<void> pushJournal(JournalEntry entry) async {
+    final userDoc = _userDoc();
+    if (userDoc == null) return;
+    await userDoc
+        .collection('journals')
+        .doc(entry.id)
+        .set(_journalToMap(entry), SetOptions(merge: true));
+  }
+
+  Future<void> pushHabit(Habit habit) async {
+    final userDoc = _userDoc();
+    if (userDoc == null) return;
+    await userDoc
+        .collection('habits')
+        .doc(habit.id)
+        .set(_habitToMap(habit), SetOptions(merge: true));
+  }
+
+  Future<void> pushHabitCompletion(HabitCompletion completion) async {
+    final userDoc = _userDoc();
+    if (userDoc == null) return;
+    await userDoc
+        .collection('habit_completions')
+        .doc(completion.id)
+        .set(_completionToMap(completion), SetOptions(merge: true));
+  }
+
+  Future<void> pushSleep(SleepEntry entry) async {
+    final userDoc = _userDoc();
+    if (userDoc == null) return;
+    await userDoc
+        .collection('sleep')
+        .doc(entry.id)
+        .set(_sleepToMap(entry), SetOptions(merge: true));
+  }
+
+  Future<void> deleteMood(String id) => _deleteDoc('moods', id);
+
+  Future<void> deleteThought(String id) => _deleteDoc('thoughts', id);
+
+  Future<void> deleteJournal(String id) => _deleteDoc('journals', id);
+
+  Future<void> deleteSleep(String id) => _deleteDoc('sleep', id);
+
+  Future<void> deleteHabit(String id) async {
+    final userDoc = _userDoc();
+    if (userDoc == null) return;
+    final batch = FirebaseFirestore.instance.batch();
+    batch.delete(userDoc.collection('habits').doc(id));
+    final completions = await userDoc
+        .collection('habit_completions')
+        .where('habitId', isEqualTo: id)
+        .get();
+    for (final doc in completions.docs) {
+      batch.delete(doc.reference);
+    }
+    await batch.commit();
+  }
+
+  Future<void> clearAllRemoteData() async {
+    final userDoc = _userDoc();
+    if (userDoc == null) return;
+    const collections = [
+      'moods',
+      'thoughts',
+      'journals',
+      'habits',
+      'habit_completions',
+      'sleep',
+    ];
+    for (final name in collections) {
+      final snap = await userDoc.collection(name).get();
+      if (snap.docs.isEmpty) continue;
+      final batch = FirebaseFirestore.instance.batch();
+      for (final doc in snap.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+    }
+  }
+
+  Future<void> _deleteDoc(String collection, String id) async {
+    final userDoc = _userDoc();
+    if (userDoc == null) return;
+    await userDoc.collection(collection).doc(id).delete();
   }
 
   Future<void> _syncMoods(DocumentReference<Map<String, dynamic>> userDoc) async {

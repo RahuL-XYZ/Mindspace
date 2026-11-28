@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/utils/date_utils.dart';
+import '../../sync/providers/sync_provider.dart';
 import '../data/models/habit.dart';
 import '../data/models/habit_completion.dart';
 import '../data/repositories/habit_repository.dart';
@@ -28,28 +29,38 @@ class HabitsNotifier extends Notifier<List<Habit>> {
     );
     await ref.read(habitRepositoryProvider).saveHabit(habit);
     state = ref.read(habitRepositoryProvider).getAllHabits();
+    ref
+        .read(syncControllerProvider.notifier)
+        .runInBackground((s) => s.pushHabit(habit));
   }
 
   Future<void> renameHabit(Habit habit, String newName) async {
     final clean = newName.trim();
     if (clean.isEmpty) return;
-    await ref
-        .read(habitRepositoryProvider)
-        .saveHabit(habit.copyWith(name: clean));
+    final updated = habit.copyWith(name: clean);
+    await ref.read(habitRepositoryProvider).saveHabit(updated);
     state = ref.read(habitRepositoryProvider).getAllHabits();
+    ref
+        .read(syncControllerProvider.notifier)
+        .runInBackground((s) => s.pushHabit(updated));
   }
 
   Future<void> toggleActive(Habit habit) async {
-    await ref
-        .read(habitRepositoryProvider)
-        .saveHabit(habit.copyWith(isActive: !habit.isActive));
+    final updated = habit.copyWith(isActive: !habit.isActive);
+    await ref.read(habitRepositoryProvider).saveHabit(updated);
     state = ref.read(habitRepositoryProvider).getAllHabits();
+    ref
+        .read(syncControllerProvider.notifier)
+        .runInBackground((s) => s.pushHabit(updated));
   }
 
   Future<void> deleteHabit(String id) async {
     await ref.read(habitRepositoryProvider).deleteHabit(id);
     state = ref.read(habitRepositoryProvider).getAllHabits();
     ref.read(habitCompletionsProvider.notifier).refresh();
+    ref
+        .read(syncControllerProvider.notifier)
+        .runInBackground((s) => s.deleteHabit(id));
   }
 
   void refresh() {
@@ -68,8 +79,12 @@ class HabitCompletionsNotifier extends Notifier<List<HabitCompletion>> {
   }
 
   Future<void> toggle(String habitId, DateTime date) async {
-    await ref.read(habitRepositoryProvider).toggleCompletion(habitId, date);
+    final completion =
+        await ref.read(habitRepositoryProvider).toggleCompletion(habitId, date);
     state = ref.read(habitRepositoryProvider).getAllCompletions();
+    ref
+        .read(syncControllerProvider.notifier)
+        .runInBackground((s) => s.pushHabitCompletion(completion));
   }
 
   void refresh() {

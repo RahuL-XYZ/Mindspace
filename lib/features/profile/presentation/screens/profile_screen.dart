@@ -57,11 +57,13 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   Future<void> _deleteAllData(BuildContext context, WidgetRef ref) async {
+    final isSignedIn = ref.read(firestoreSyncServiceProvider).isSignedIn;
     final first = await ConfirmDialog.show(
       context,
       title: 'Delete all personal data?',
-      message:
-          'This will permanently erase all mood check-ins, thought entries, and daily journals stored on this device.',
+      message: isSignedIn
+          ? 'This will permanently erase all mood check-ins, thought entries, daily journals, habits, and sleep logs from this device and Mindspace Cloud.'
+          : 'This will permanently erase all mood check-ins, thought entries, and daily journals stored on this device.',
       confirmLabel: 'Continue',
       isDestructive: true,
     );
@@ -77,6 +79,13 @@ class ProfileScreen extends ConsumerWidget {
     if (!second) return;
 
     await HiveDatabase.clearAllData();
+    if (isSignedIn) {
+      try {
+        await ref.read(firestoreSyncServiceProvider).clearAllRemoteData();
+      } catch (_) {
+        // Local data is cleared; ignore transient network errors on cloud cleanup.
+      }
+    }
     ref.read(moodListProvider.notifier).refresh();
     ref.read(thoughtListProvider.notifier).refresh();
     ref.read(journalListProvider.notifier).refresh();

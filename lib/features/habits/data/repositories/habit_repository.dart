@@ -81,20 +81,19 @@ class HabitRepository {
     return _completionBox.get(key)?.isCompleted ?? false;
   }
 
-  Future<void> toggleCompletion(String habitId, DateTime date) async {
+  Future<HabitCompletion> toggleCompletion(String habitId, DateTime date) async {
     final normalized = AppDateUtils.dateOnly(date);
     final key = completionKey(habitId, normalized);
     final existing = _completionBox.get(key);
     final nextValue = !(existing?.isCompleted ?? false);
-    await _completionBox.put(
-      key,
-      HabitCompletion(
-        id: key,
-        habitId: habitId,
-        date: normalized,
-        isCompleted: nextValue,
-      ),
+    final completion = HabitCompletion(
+      id: key,
+      habitId: habitId,
+      date: normalized,
+      isCompleted: nextValue,
     );
+    await _completionBox.put(key, completion);
+    return completion;
   }
 
   int currentStreak(String habitId, {DateTime? referenceDate}) {

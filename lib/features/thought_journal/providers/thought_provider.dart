@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/date_utils.dart';
+import '../../sync/providers/sync_provider.dart';
 import '../data/models/thought_entry.dart';
 import '../data/repositories/thought_repository.dart';
 
@@ -16,11 +17,17 @@ class ThoughtNotifier extends Notifier<List<ThoughtEntry>> {
   Future<void> saveThought(ThoughtEntry entry) async {
     await ref.read(thoughtRepositoryProvider).save(entry);
     state = ref.read(thoughtRepositoryProvider).getAll();
+    ref
+        .read(syncControllerProvider.notifier)
+        .runInBackground((s) => s.pushThought(entry));
   }
 
   Future<void> deleteThought(String id) async {
     await ref.read(thoughtRepositoryProvider).delete(id);
     state = ref.read(thoughtRepositoryProvider).getAll();
+    ref
+        .read(syncControllerProvider.notifier)
+        .runInBackground((s) => s.deleteThought(id));
   }
 
   void refresh() {

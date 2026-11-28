@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/utils/date_utils.dart';
+import '../../sync/providers/sync_provider.dart';
 import '../data/models/mood_entry.dart';
 import '../data/repositories/mood_repository.dart';
 
@@ -33,17 +34,26 @@ class MoodNotifier extends Notifier<List<MoodEntry>> {
     );
     await ref.read(moodRepositoryProvider).save(entry);
     state = ref.read(moodRepositoryProvider).getAll();
+    ref
+        .read(syncControllerProvider.notifier)
+        .runInBackground((s) => s.pushMood(entry));
     return entry;
   }
 
   Future<void> updateMood(MoodEntry entry) async {
     await ref.read(moodRepositoryProvider).save(entry);
     state = ref.read(moodRepositoryProvider).getAll();
+    ref
+        .read(syncControllerProvider.notifier)
+        .runInBackground((s) => s.pushMood(entry));
   }
 
   Future<void> deleteMood(String id) async {
     await ref.read(moodRepositoryProvider).delete(id);
     state = ref.read(moodRepositoryProvider).getAll();
+    ref
+        .read(syncControllerProvider.notifier)
+        .runInBackground((s) => s.deleteMood(id));
   }
 
   void refresh() {

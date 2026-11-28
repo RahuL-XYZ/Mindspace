@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/utils/date_utils.dart';
+import '../../sync/providers/sync_provider.dart';
 import '../data/models/sleep_entry.dart';
 import '../data/repositories/sleep_repository.dart';
 
@@ -32,17 +33,26 @@ class SleepNotifier extends Notifier<List<SleepEntry>> {
     );
     await ref.read(sleepRepositoryProvider).save(entry);
     state = ref.read(sleepRepositoryProvider).getAll();
+    ref
+        .read(syncControllerProvider.notifier)
+        .runInBackground((s) => s.pushSleep(entry));
     return entry;
   }
 
   Future<void> saveEntry(SleepEntry entry) async {
     await ref.read(sleepRepositoryProvider).save(entry);
     state = ref.read(sleepRepositoryProvider).getAll();
+    ref
+        .read(syncControllerProvider.notifier)
+        .runInBackground((s) => s.pushSleep(entry));
   }
 
   Future<void> deleteEntry(String id) async {
     await ref.read(sleepRepositoryProvider).delete(id);
     state = ref.read(sleepRepositoryProvider).getAll();
+    ref
+        .read(syncControllerProvider.notifier)
+        .runInBackground((s) => s.deleteSleep(id));
   }
 
   void refresh() {

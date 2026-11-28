@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../sync/providers/sync_provider.dart';
 import '../data/models/journal_entry.dart';
 import '../data/repositories/journal_repository.dart';
 
@@ -15,11 +16,17 @@ class JournalNotifier extends Notifier<List<JournalEntry>> {
   Future<void> saveEntry(JournalEntry entry) async {
     await ref.read(journalRepositoryProvider).save(entry);
     state = ref.read(journalRepositoryProvider).getAll();
+    ref
+        .read(syncControllerProvider.notifier)
+        .runInBackground((s) => s.pushJournal(entry));
   }
 
   Future<void> deleteEntry(String id) async {
     await ref.read(journalRepositoryProvider).delete(id);
     state = ref.read(journalRepositoryProvider).getAll();
+    ref
+        .read(syncControllerProvider.notifier)
+        .runInBackground((s) => s.deleteJournal(id));
   }
 
   void refresh() {

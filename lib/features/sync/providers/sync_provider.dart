@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../habits/providers/habits_provider.dart';
 import '../../habits/providers/sleep_provider.dart';
@@ -68,6 +69,27 @@ class SyncController extends Notifier<SyncState> {
         error: 'Sync failed. Check your connection and try again.',
       );
       return false;
+    }
+  }
+
+  /// Runs a single-item or delete cloud sync in the background when signed in.
+  void runInBackground(
+    Future<void> Function(FirestoreSyncService sync) action,
+  ) {
+    final service = ref.read(firestoreSyncServiceProvider);
+    if (!service.isSignedIn) return;
+    unawaited(_executeBackground(service, action));
+  }
+
+  Future<void> _executeBackground(
+    FirestoreSyncService service,
+    Future<void> Function(FirestoreSyncService sync) action,
+  ) async {
+    try {
+      await action(service);
+      state = state.copyWith(lastSyncedAt: DateTime.now(), error: null);
+    } catch (_) {
+      // Keep local-first UX silent on transient offline errors.
     }
   }
 }
