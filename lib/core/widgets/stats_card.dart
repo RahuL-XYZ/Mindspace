@@ -12,6 +12,7 @@ class StatsCard extends StatelessWidget {
     required this.icon,
     this.accentColor,
     this.subtitle,
+    this.compact = false,
     this.onTap,
     this.progress,
   });
@@ -21,6 +22,7 @@ class StatsCard extends StatelessWidget {
   final IconData icon;
   final Color? accentColor;
   final String? subtitle;
+  final bool compact;
   final VoidCallback? onTap;
   final double? progress;
 
@@ -30,15 +32,23 @@ class StatsCard extends StatelessWidget {
     final colors = context.mindspaceColors;
     return AppCard(
       onTap: onTap,
+      padding: compact
+          ? const EdgeInsets.fromLTRB(
+              AppDimensions.md,
+              AppDimensions.sm,
+              AppDimensions.md,
+              AppDimensions.md,
+            )
+          : const EdgeInsets.all(AppDimensions.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
             icon,
-            size: AppDimensions.iconMd,
+            size: compact ? AppDimensions.iconSm : AppDimensions.iconMd,
             color: accentColor ?? colors.primary,
           ),
-          const SizedBox(height: AppDimensions.sm),
+          SizedBox(height: compact ? AppDimensions.xs : AppDimensions.sm),
           Text(value, style: theme.textTheme.headlineSmall),
           const SizedBox(height: AppDimensions.xs),
           Text(label, style: theme.textTheme.bodySmall),

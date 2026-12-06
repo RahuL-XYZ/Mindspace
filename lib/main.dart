@@ -3,21 +3,25 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'app.dart';
 import 'core/database/hive_database.dart';
 import 'core/services/notification_service.dart';
 import 'features/profile/providers/settings_provider.dart';
+import 'features/sync/providers/sync_provider.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
-  await HiveDatabase.init();
   final prefs = await SharedPreferences.getInstance();
+  await HiveDatabase.init(
+    seedDefaultHabits: PersonalDataDeletionController.shouldSeedDefaultHabits(
+      prefs,
+    ),
+  );
 
   final notificationService = NotificationService();
   await notificationService.initLocal();

@@ -17,11 +17,13 @@ class SummaryStatsRow extends StatelessWidget {
     return AdaptiveCardGrid(
       children: [
         StatsCard(
+          compact: true,
           label: 'Thoughts',
           value: '${data.totalThoughts}',
           icon: Icons.psychology_outlined,
         ),
         StatsCard(
+          compact: true,
           label: 'Average intensity',
           value: intensity == null ? '—' : '${intensity.toStringAsFixed(1)}/10',
           subtitle: intensity == null
@@ -31,12 +33,14 @@ class SummaryStatsRow extends StatelessWidget {
           accentColor: colors.accentCoral,
         ),
         StatsCard(
+          compact: true,
           label: 'Consistency',
           value: '${data.consistencyPercent}%',
           icon: Icons.calendar_today_outlined,
           accentColor: colors.warning,
         ),
         StatsCard(
+          compact: true,
           label: 'Reframed thoughts',
           value: '${data.reframedCount}',
           icon: Icons.auto_awesome_outlined,

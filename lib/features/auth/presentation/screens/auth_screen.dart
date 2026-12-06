@@ -72,13 +72,19 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     if (ok && mounted) {
       // Save FCM token for this user and trigger initial two-way cloud sync.
       await ref.read(notificationServiceProvider).syncFcmTokenForCurrentUser();
-      await ref.read(syncControllerProvider.notifier).syncNow();
+      final synced = await ref.read(syncControllerProvider.notifier).syncNow();
       if (mounted) {
         context.pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              _isSignUp ? 'Account created & synced!' : 'Signed in & synced!',
+              synced
+                  ? (_isSignUp
+                        ? 'Account created and synced.'
+                        : 'Signed in and synced.')
+                  : (_isSignUp
+                        ? 'Account created. See Profile for sync status.'
+                        : 'Signed in. See Profile for sync status.'),
             ),
             behavior: SnackBarBehavior.floating,
           ),

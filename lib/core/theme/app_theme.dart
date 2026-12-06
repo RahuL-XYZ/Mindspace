@@ -59,6 +59,7 @@ abstract final class AppTheme {
       textTheme: text,
       scaffoldBackgroundColor: colors.background,
       dividerColor: colors.border,
+      disabledColor: colors.textDisabled,
       appBarTheme: AppBarTheme(
         backgroundColor: colors.background,
         foregroundColor: colors.textPrimary,
@@ -88,6 +89,7 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: buttonSize,
+          disabledForegroundColor: colors.textDisabled,
           padding: buttonPadding,
           shape: buttonShape,
           textStyle: text.labelLarge,
@@ -97,6 +99,7 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: colors.primary,
           minimumSize: buttonSize,
+          disabledForegroundColor: colors.textDisabled,
           padding: buttonPadding,
           side: BorderSide(color: colors.border),
           shape: buttonShape,
@@ -105,6 +108,7 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          disabledForegroundColor: colors.textDisabled,
           minimumSize: const Size(
             AppDimensions.minTouchTarget,
             AppDimensions.minTouchTarget,

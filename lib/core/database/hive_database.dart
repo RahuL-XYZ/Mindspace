@@ -1,4 +1,5 @@
 import 'package:hive_flutter/hive_flutter.dart';
+
 import '../../features/habits/data/models/habit.dart';
 import '../../features/habits/data/models/habit_completion.dart';
 import '../../features/habits/data/models/sleep_entry.dart';
@@ -16,7 +17,7 @@ abstract final class HiveDatabase {
   static const String habitCompletionBoxName = 'habit_completions';
   static const String sleepBoxName = 'sleep_entries';
 
-  static Future<void> init() async {
+  static Future<void> init({bool seedDefaultHabits = true}) async {
     await Hive.initFlutter();
     registerAdapters();
     await Future.wait([
@@ -27,7 +28,7 @@ abstract final class HiveDatabase {
       Hive.openBox<HabitCompletion>(habitCompletionBoxName),
       Hive.openBox<SleepEntry>(sleepBoxName),
     ]);
-    await HabitRepository().seedDefaultHabits();
+    if (seedDefaultHabits) await HabitRepository().seedDefaultHabits();
   }
 
   static void registerAdapters() {

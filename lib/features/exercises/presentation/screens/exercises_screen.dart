@@ -6,10 +6,10 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/botanical_illustration.dart';
 import '../../../../core/widgets/choice_filter_row.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/section_header.dart';
+import '../../../../core/widgets/wellness_illustration.dart';
 import '../../providers/exercises_provider.dart';
 
 class ExercisesScreen extends ConsumerStatefulWidget {
@@ -32,7 +32,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     final exercises = _ExerciseItem.items.where((item) {
       return (_category == 'All' || item.category == _category) &&
           (item.title.toLowerCase().contains(query) ||
-              item.description.toLowerCase().contains(query));
+              item.description.toLowerCase().contains(query) ||
+              item.duration.toLowerCase().contains(query));
     }).toList();
 
     return Scaffold(
@@ -98,14 +99,28 @@ class _ReflectionPrompt extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Reflection prompt',
-            style: text.labelLarge?.copyWith(color: colors.primary),
-          ),
-          const SizedBox(height: AppDimensions.sm),
-          AnimatedSwitcher(
-            duration: AppDimensions.transition(context),
-            child: Text(prompt, key: ValueKey(prompt), style: text.titleMedium),
+          _IllustratedCopy(
+            motif: WellnessMotif.journal,
+            color: colors.accentOchre,
+            size: 40,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Reflection prompt',
+                  style: text.labelLarge?.copyWith(color: colors.primary),
+                ),
+                const SizedBox(height: AppDimensions.xs),
+                AnimatedSwitcher(
+                  duration: AppDimensions.transition(context),
+                  child: Text(
+                    prompt,
+                    key: ValueKey(prompt),
+                    style: text.titleMedium,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AppDimensions.sm),
           Wrap(
@@ -139,7 +154,7 @@ class _ReflectionPrompt extends ConsumerWidget {
 class _ExerciseItem {
   const _ExerciseItem({
     required this.category,
-    required this.icon,
+    required this.motif,
     required this.title,
     required this.description,
     required this.duration,
@@ -148,7 +163,7 @@ class _ExerciseItem {
   });
 
   final String category;
-  final IconData icon;
+  final WellnessMotif motif;
   final String title;
   final String description;
   final String duration;
@@ -158,7 +173,7 @@ class _ExerciseItem {
   static const items = [
     _ExerciseItem(
       category: 'Breathing',
-      icon: Icons.air_rounded,
+      motif: WellnessMotif.wind,
       title: 'Guided Breathing',
       description: 'Box breathing, 4-7-8, slow, or custom timer',
       duration: 'Timed session',
@@ -167,26 +182,26 @@ class _ExerciseItem {
     ),
     _ExerciseItem(
       category: 'Grounding',
-      icon: Icons.landscape_outlined,
+      motif: WellnessMotif.ridge,
       title: '5-4-3-2-1 Grounding',
-      description: 'Step-by-step sensory check-in to settle your mind',
+      description: 'Use your senses to return to the present moment',
       duration: '5 steps',
       route: '/exercises/grounding',
     ),
     _ExerciseItem(
       category: 'Reframing',
-      icon: Icons.psychology_outlined,
+      motif: WellnessMotif.branches,
       title: 'Thought Reframing',
-      description: '6-step guided wizard to build a balanced thought',
+      description: 'Explore a more balanced perspective on a thought',
       duration: '6 steps',
       route: '/exercises/reframe',
     ),
     _ExerciseItem(
       category: 'Breathing',
-      icon: Icons.timer_outlined,
+      motif: WellnessMotif.stillness,
       title: 'Mindful Pause',
-      description: 'Simple 1, 3, 5, or 10 minute quiet timer',
-      duration: '1–10 min',
+      description: 'A quiet timer for a moment of stillness',
+      duration: '1, 3, 5, or 10 min',
       route: '/exercises/pause',
     ),
   ];
@@ -202,6 +217,12 @@ class _ExerciseCard extends StatelessWidget {
     final colors = context.mindspaceColors;
     final text = Theme.of(context).textTheme;
     void start() => context.push(item.route);
+    final accent = switch (item.motif) {
+      WellnessMotif.ridge => colors.accentOchre,
+      WellnessMotif.branches => colors.accentCoral,
+      WellnessMotif.stillness => colors.accentBlue,
+      _ => colors.primary,
+    };
 
     final description = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -212,11 +233,8 @@ class _ExerciseCard extends StatelessWidget {
         ),
         const SizedBox(height: AppDimensions.xs),
         Text(item.description, style: text.bodySmall),
-        const SizedBox(height: AppDimensions.sm),
-        Text(
-          item.duration,
-          style: text.labelSmall?.copyWith(color: colors.primary),
-        ),
+        const SizedBox(height: AppDimensions.xs),
+        Text(item.duration, style: text.labelSmall?.copyWith(color: accent)),
       ],
     );
 
@@ -226,21 +244,13 @@ class _ExerciseCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(item.icon, color: colors.primary),
-            const SizedBox(height: AppDimensions.sm),
-            LayoutBuilder(
-              builder: (context, constraints) => Row(
-                children: [
-                  Expanded(child: description),
-                  if (constraints.maxWidth >=
-                      MediaQuery.textScalerOf(context).scale(14) * 16) ...[
-                    const SizedBox(width: AppDimensions.md),
-                    const BotanicalIllustration(),
-                  ],
-                ],
-              ),
+            _IllustratedCopy(
+              motif: item.motif,
+              color: accent,
+              size: 56,
+              child: description,
             ),
-            const SizedBox(height: AppDimensions.md),
+            const SizedBox(height: AppDimensions.sm),
             FilledButton.icon(
               onPressed: start,
               icon: const Icon(
@@ -256,24 +266,74 @@ class _ExerciseCard extends StatelessWidget {
 
     return AppCard(
       onTap: start,
+      padding: const EdgeInsets.all(AppDimensions.md),
       child: Semantics(
         label: 'Start ${item.title}',
-        button: true,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(item.icon, color: colors.primary, size: AppDimensions.iconMd),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppDimensions.xs),
+                child: WellnessIllustration(
+                  motif: item.motif,
+                  color: accent,
+                  size: 32,
+                ),
+              ),
+            ),
             const SizedBox(width: AppDimensions.md),
             Expanded(child: description),
             const SizedBox(width: AppDimensions.sm),
             Icon(
               Icons.play_arrow_rounded,
-              color: colors.primary,
+              color: colors.textSecondary,
               size: AppDimensions.iconMd,
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _IllustratedCopy extends StatelessWidget {
+  const _IllustratedCopy({
+    required this.motif,
+    required this.color,
+    required this.size,
+    required this.child,
+  });
+
+  final WellnessMotif motif;
+  final Color color;
+  final double size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final labelSpace = MediaQuery.textScalerOf(context).scale(14) * 14;
+        return Row(
+          children: [
+            Expanded(child: child),
+            if (constraints.maxWidth >=
+                labelSpace + size + AppDimensions.md) ...[
+              const SizedBox(width: AppDimensions.md),
+              WellnessIllustration(
+                motif: motif,
+                color: color.withValues(alpha: 0.75),
+                size: size,
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

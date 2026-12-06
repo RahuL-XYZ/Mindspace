@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/database/hive_database.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/utils/date_utils.dart';
@@ -13,13 +12,9 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../auth/providers/auth_provider.dart';
-import '../../../habits/providers/habits_provider.dart';
-import '../../../habits/providers/sleep_provider.dart';
-import '../../../journal/providers/journal_provider.dart';
-import '../../../mood/providers/mood_provider.dart';
 import '../../../sync/providers/sync_provider.dart';
-import '../../../thought_journal/providers/thought_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../widgets/appearance_selector.dart';
 
 /// Profile & Settings screen with persistent Light / Dark / System theme switching.
 class ProfileScreen extends ConsumerWidget {
@@ -61,50 +56,39 @@ class ProfileScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _deleteAllData(BuildContext context, WidgetRef ref) async {
-    final isSignedIn = ref.read(firestoreSyncServiceProvider).isSignedIn;
-    final first = await ConfirmDialog.show(
+  Future<void> _deleteAllData(
+    BuildContext context, {
+    required String? uid,
+    required bool retry,
+  }) async {
+    final scope = uid == null
+        ? 'this device'
+        : 'this device and your Mindspace Cloud backup';
+    final otherDevices = uid == null
+        ? ' Signing in later can restore previously synced entries.'
+        : ' Other devices may still have copies that can sync back. A connection is required.';
+    final confirmed = await ConfirmDialog.show(
       context,
-      title: 'Delete all personal data?',
-      message: isSignedIn
-          ? 'This will permanently erase all mood check-ins, thought entries, daily journals, habits, and sleep logs from this device and Mindspace Cloud.'
-          : 'This will permanently erase all mood check-ins, thought entries, daily journals, habits, and sleep logs stored on this device.',
+      title: retry
+          ? 'Retry wellness data deletion?'
+          : 'Delete all personal data?',
+      message:
+          'This permanently erases mood check-ins, journals, thoughts and reframes, sleep logs, habits, and habit completions from $scope.'
+          ' Your account, name, and preferences stay in place.$otherDevices'
+          '${retry ? ' This also includes entries added since the first attempt.' : ''}',
       confirmLabel: 'Continue',
       isDestructive: true,
     );
-    if (!first || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
 
-    final second = await ConfirmDialog.show(
-      context,
-      title: 'Are you completely sure?',
-      message: 'This action cannot be undone.',
-      confirmLabel: 'Delete Everything',
-      isDestructive: true,
+    final result = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _EraseConfirmation(uid: uid),
     );
-    if (!second || !context.mounted) return;
-
-    await HiveDatabase.clearAllData();
-    if (isSignedIn) {
-      try {
-        await ref.read(firestoreSyncServiceProvider).clearAllRemoteData();
-      } catch (_) {
-        // Local data is cleared; ignore transient network errors on cloud cleanup.
-      }
-    }
-    ref.read(moodListProvider.notifier).refresh();
-    ref.read(thoughtListProvider.notifier).refresh();
-    ref.read(journalListProvider.notifier).refresh();
-    ref.read(habitListProvider.notifier).refresh();
-    ref.read(habitCompletionsProvider.notifier).refresh();
-    ref.read(sleepListProvider.notifier).refresh();
-
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('All local data has been deleted.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    if (result != null && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(result)));
     }
   }
 
@@ -117,12 +101,19 @@ class ProfileScreen extends ConsumerWidget {
     final auth = Firebase.apps.isEmpty ? null : ref.watch(authStateProvider);
     final user = auth?.valueOrNull;
     final sync = ref.watch(syncControllerProvider);
+    final deletion = ref.watch(personalDataDeletionProvider);
+    final canErase =
+        auth?.isLoading != true &&
+        auth?.hasError != true &&
+        deletion.canRetryFor(user?.uid);
     final lastSynced = sync.lastSyncedAt;
     final String accountStatus;
     if (auth?.isLoading == true && user == null) {
       accountStatus = 'Checking account…';
     } else if (auth?.hasError == true && user == null) {
       accountStatus = 'Account status is unavailable';
+    } else if (deletion.blocksSync) {
+      accountStatus = 'Cloud sync paused while deletion is pending';
     } else if (user == null) {
       accountStatus = 'Signed out · Entries are stored on this device';
     } else if (sync.isSyncing) {
@@ -241,9 +232,11 @@ class ProfileScreen extends ConsumerWidget {
                           loadingLabel: 'Syncing…',
                           isOutlined: true,
                           isFullWidth: false,
-                          onPressed: () => ref
-                              .read(syncControllerProvider.notifier)
-                              .syncNow(),
+                          onPressed: deletion.blocksSync
+                              ? null
+                              : () => ref
+                                    .read(syncControllerProvider.notifier)
+                                    .syncNow(),
                         ),
                         TextButton(
                           onPressed: () async {
@@ -284,23 +277,12 @@ class ProfileScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Appearance', style: theme.textTheme.titleMedium),
-                        const SizedBox(height: AppDimensions.xs),
-                        Wrap(
-                          spacing: AppDimensions.sm,
-                          children: [
-                            for (final (mode, label) in const [
-                              (ThemeMode.system, 'System'),
-                              (ThemeMode.light, 'Light'),
-                              (ThemeMode.dark, 'Dark'),
-                            ])
-                              ChoiceChip(
-                                label: Text(label),
-                                selected: settings.themeMode == mode,
-                                onSelected: (_) => ref
-                                    .read(settingsProvider.notifier)
-                                    .setThemeMode(mode),
-                              ),
-                          ],
+                        const SizedBox(height: AppDimensions.sm),
+                        AppearanceSelector(
+                          selected: settings.themeMode,
+                          onChanged: (mode) => ref
+                              .read(settingsProvider.notifier)
+                              .setThemeMode(mode),
                         ),
                       ],
                     ),
@@ -328,24 +310,49 @@ class ProfileScreen extends ConsumerWidget {
             AppCard(
               padding: EdgeInsets.zero,
               child: ListTile(
+                enabled: canErase && !deletion.isDeleting,
                 leading: Icon(
                   Icons.delete_outline_rounded,
-                  color: colors.error,
+                  color: canErase ? colors.error : colors.textDisabled,
                 ),
                 title: Text(
-                  'Delete All Personal Data',
+                  deletion.pending == null
+                      ? 'Delete All Personal Data'
+                      : 'Retry Data Deletion',
                   style: theme.textTheme.titleSmall?.copyWith(
-                    color: colors.error,
+                    color: canErase ? colors.error : colors.textDisabled,
                   ),
                 ),
                 subtitle: Text(
-                  user == null
-                      ? 'Erase the entries stored on this device'
-                      : 'Erase your local and cloud entries',
+                  deletion.pending != null && !deletion.canRetryFor(user?.uid)
+                      ? 'Return to the account that started this request to finish deletion.'
+                      : user == null
+                      ? 'Erase wellness entries on this device'
+                      : 'Erase wellness entries on this device and in your cloud backup',
                 ),
-                onTap: () => _deleteAllData(context, ref),
+                onTap: canErase && !deletion.isDeleting
+                    ? () => _deleteAllData(
+                        context,
+                        uid: user?.uid,
+                        retry: deletion.pending != null,
+                      )
+                    : null,
               ),
             ),
+            if (deletion.pending != null || deletion.error != null) ...[
+              const SizedBox(height: AppDimensions.sm),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  deletion.error ?? 'Deletion is pending. Cloud sync stays paused until it finishes.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: deletion.error == null
+                        ? colors.textSecondary
+                        : colors.error,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: AppDimensions.xxl),
             const SectionHeader(title: 'About Mindspace'),
             Text(AppStrings.tagline, style: theme.textTheme.titleSmall),
@@ -356,6 +363,72 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _EraseConfirmation extends ConsumerWidget {
+  const _EraseConfirmation({required this.uid});
+
+  final String? uid;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.mindspaceColors;
+    final deleting = ref.watch(
+      personalDataDeletionProvider.select((state) => state.isDeleting),
+    );
+    return PopScope(
+      canPop: !deleting,
+      child: AlertDialog(
+        scrollable: true,
+        title: Text(
+          deleting
+              ? 'Deleting wellness data…'
+              : 'Permanently erase wellness data?',
+        ),
+        content: deleting
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      uid == null ? 'Erasing entries on this device.' : 'Confirming cloud deletion before clearing this device.',
+                    ),
+                  ),
+                  const SizedBox(height: AppDimensions.lg),
+                  const LinearProgressIndicator(
+                    semanticsLabel: 'Deletion in progress',
+                  ),
+                ],
+              )
+            : const Text(
+                'This cannot be undone. You can cancel and keep your entries.',
+              ),
+        actions: [
+          TextButton(
+            onPressed: deleting ? null : () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.error,
+              foregroundColor: colors.onError,
+            ),
+            onPressed: deleting
+                ? null
+                : () async {
+                    final message = await ref
+                        .read(personalDataDeletionProvider.notifier)
+                        .erase(confirmedUid: uid);
+                    if (context.mounted) Navigator.of(context).pop(message);
+                  },
+            child: const Text('Delete Everything'),
+          ),
+        ],
       ),
     );
   }

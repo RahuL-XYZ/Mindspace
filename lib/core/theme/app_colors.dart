@@ -24,6 +24,7 @@ class MindspaceColors extends ThemeExtension<MindspaceColors> {
     required this.secondarySoft,
     required this.textPrimary,
     required this.textSecondary,
+    required this.textDisabled,
     required this.border,
     required this.success,
     required this.warning,
@@ -31,7 +32,7 @@ class MindspaceColors extends ThemeExtension<MindspaceColors> {
     required this.onError,
     required this.accentBlue,
     required this.accentCoral,
-    required this.accentButter,
+    required this.accentOchre,
   });
 
   final Color background;
@@ -44,6 +45,7 @@ class MindspaceColors extends ThemeExtension<MindspaceColors> {
   final Color secondarySoft;
   final Color textPrimary;
   final Color textSecondary;
+  final Color textDisabled;
   final Color border;
   final Color success;
   final Color warning;
@@ -51,10 +53,9 @@ class MindspaceColors extends ThemeExtension<MindspaceColors> {
   final Color onError;
   final Color accentBlue;
   final Color accentCoral;
-  final Color accentButter;
+  final Color accentOchre;
 
   Color get surfaceVariant => surfaceElevated;
-  Color get textMuted => textSecondary;
   Color get inkButton => primary;
   Color get inkButtonForeground => onPrimary;
 
@@ -68,15 +69,16 @@ class MindspaceColors extends ThemeExtension<MindspaceColors> {
     secondary: Color(0xFFA47D4B),
     secondarySoft: Color(0xFFF2E9DC),
     textPrimary: Color(0xFF202B24),
-    textSecondary: Color(0xFF606D64),
+    textSecondary: Color(0xFF536159),
+    textDisabled: Color(0xFF879189),
     border: Color(0xFFDFE5DD),
     success: Color(0xFF437C59),
     warning: Color(0xFF956A2D),
     error: Color(0xFFB94D4D),
     onError: Color(0xFFFFFFFF),
-    accentBlue: Color(0xFF4B7076),
-    accentCoral: Color(0xFF985E53),
-    accentButter: Color(0xFF886939),
+    accentBlue: Color(0xFF426F78),
+    accentCoral: Color(0xFF925D50),
+    accentOchre: Color(0xFF8B6535),
   );
 
   static const dark = MindspaceColors(
@@ -89,15 +91,16 @@ class MindspaceColors extends ThemeExtension<MindspaceColors> {
     secondary: Color(0xFFD9BC91),
     secondarySoft: Color(0xFF3A3226),
     textPrimary: Color(0xFFF2F3ED),
-    textSecondary: Color(0xFFA3AEA5),
+    textSecondary: Color(0xFFB3BEB5),
+    textDisabled: Color(0xFF77847A),
     border: Color(0xFF344138),
     success: Color(0xFF91B99A),
     warning: Color(0xFFD9BC91),
     error: Color(0xFFE09595),
     onError: Color(0xFF381918),
-    accentBlue: Color(0xFFA6C5C9),
-    accentCoral: Color(0xFFDBAA9E),
-    accentButter: Color(0xFFD9BC91),
+    accentBlue: Color(0xFF9DBFC4),
+    accentCoral: Color(0xFFD4A89D),
+    accentOchre: Color(0xFFD9BC91),
   );
 
   @override
@@ -112,6 +115,7 @@ class MindspaceColors extends ThemeExtension<MindspaceColors> {
     Color? secondarySoft,
     Color? textPrimary,
     Color? textSecondary,
+    Color? textDisabled,
     Color? border,
     Color? success,
     Color? warning,
@@ -119,7 +123,7 @@ class MindspaceColors extends ThemeExtension<MindspaceColors> {
     Color? onError,
     Color? accentBlue,
     Color? accentCoral,
-    Color? accentButter,
+    Color? accentOchre,
   }) {
     return MindspaceColors(
       background: background ?? this.background,
@@ -132,6 +136,7 @@ class MindspaceColors extends ThemeExtension<MindspaceColors> {
       secondarySoft: secondarySoft ?? this.secondarySoft,
       textPrimary: textPrimary ?? this.textPrimary,
       textSecondary: textSecondary ?? this.textSecondary,
+      textDisabled: textDisabled ?? this.textDisabled,
       border: border ?? this.border,
       success: success ?? this.success,
       warning: warning ?? this.warning,
@@ -139,7 +144,7 @@ class MindspaceColors extends ThemeExtension<MindspaceColors> {
       onError: onError ?? this.onError,
       accentBlue: accentBlue ?? this.accentBlue,
       accentCoral: accentCoral ?? this.accentCoral,
-      accentButter: accentButter ?? this.accentButter,
+      accentOchre: accentOchre ?? this.accentOchre,
     );
   }
 
@@ -157,6 +162,7 @@ class MindspaceColors extends ThemeExtension<MindspaceColors> {
       secondarySoft: Color.lerp(secondarySoft, other.secondarySoft, t)!,
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
+      textDisabled: Color.lerp(textDisabled, other.textDisabled, t)!,
       border: Color.lerp(border, other.border, t)!,
       success: Color.lerp(success, other.success, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
@@ -164,7 +170,7 @@ class MindspaceColors extends ThemeExtension<MindspaceColors> {
       onError: Color.lerp(onError, other.onError, t)!,
       accentBlue: Color.lerp(accentBlue, other.accentBlue, t)!,
       accentCoral: Color.lerp(accentCoral, other.accentCoral, t)!,
-      accentButter: Color.lerp(accentButter, other.accentButter, t)!,
+      accentOchre: Color.lerp(accentOchre, other.accentOchre, t)!,
     );
   }
 }

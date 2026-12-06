@@ -5,7 +5,7 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/botanical_illustration.dart';
+import '../../../../core/widgets/wellness_illustration.dart';
 
 class DailyAffirmationCard extends StatefulWidget {
   const DailyAffirmationCard({super.key});
@@ -39,7 +39,7 @@ class _DailyAffirmationCardState extends State<DailyAffirmationCard> {
         AppDimensions.lg,
         AppDimensions.sm,
         AppDimensions.lg,
-        AppDimensions.lg,
+        AppDimensions.md,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,13 +87,16 @@ class _DailyAffirmationCardState extends State<DailyAffirmationCard> {
                   ),
                   if (showArtwork) ...[
                     const SizedBox(width: AppDimensions.md),
-                    const BotanicalIllustration(),
+                    WellnessIllustration(
+                      motif: WellnessMotif.sprig,
+                      color: colors.primary.withValues(alpha: 0.75),
+                    ),
                   ],
                 ],
               );
             },
           ),
-          const SizedBox(height: AppDimensions.sm),
+          const SizedBox(height: AppDimensions.xs),
           FilledButton.icon(
             onPressed: () => context.push('/exercises/breathing'),
             icon: const Icon(Icons.air_rounded, size: AppDimensions.iconSm),

@@ -11,29 +11,34 @@ class QuickActionsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.mindspaceColors;
     return AdaptiveCardGrid(
       children: [
         _ActionCard(
           icon: Icons.bolt_outlined,
           label: 'Capture Thought',
+          accent: colors.accentOchre,
           subtitle: 'Make a quick note',
           onTap: () => context.push('/journal/quick'),
         ),
         _ActionCard(
           icon: Icons.edit_note_outlined,
           label: 'Write Journal',
+          accent: colors.accentCoral,
           subtitle: 'Reflect on your day',
           onTap: () => context.push('/journal/daily/new'),
         ),
         _ActionCard(
           icon: Icons.air_rounded,
           label: 'Breathe',
+          accent: colors.accentBlue,
           subtitle: 'Explore calm exercises',
           onTap: () => context.go('/exercises'),
         ),
         _ActionCard(
           icon: Icons.bar_chart_rounded,
           label: 'View Progress',
+          accent: colors.primary,
           subtitle: 'See moods and patterns',
           onTap: () => context.go('/insights'),
         ),
@@ -46,25 +51,26 @@ class _ActionCard extends StatelessWidget {
   const _ActionCard({
     required this.icon,
     required this.label,
+    required this.accent,
     required this.subtitle,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
+  final Color accent;
   final String subtitle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = context.mindspaceColors;
     return AppCard(
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: colors.primary, size: AppDimensions.iconMd),
+          Icon(icon, color: accent, size: AppDimensions.iconMd),
           const SizedBox(height: AppDimensions.sm),
           Text(label, style: theme.textTheme.titleSmall),
           const SizedBox(height: AppDimensions.xs),
