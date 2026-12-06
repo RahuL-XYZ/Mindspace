@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
-import '../../../core/utils/date_utils.dart';
 import '../../sync/providers/sync_provider.dart';
 import '../data/models/habit.dart';
 import '../data/models/habit_completion.dart';
@@ -96,15 +95,3 @@ final habitCompletionsProvider =
     NotifierProvider<HabitCompletionsNotifier, List<HabitCompletion>>(
   HabitCompletionsNotifier.new,
 );
-
-/// Number of active habits completed today.
-final todayHabitsCompletedCountProvider = Provider<int>((ref) {
-  final habits = ref.watch(habitListProvider).where((h) => h.isActive).toList();
-  final completions = ref.watch(habitCompletionsProvider);
-  final today = AppDateUtils.dateOnly(DateTime.now());
-  final completedIds = completions
-      .where((c) => c.isCompleted && AppDateUtils.isSameDay(c.date, today))
-      .map((c) => c.habitId)
-      .toSet();
-  return habits.where((h) => completedIds.contains(h.id)).length;
-});

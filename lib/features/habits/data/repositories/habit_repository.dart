@@ -30,10 +30,6 @@ class HabitRepository {
     return items;
   }
 
-  List<Habit> getActiveHabits() {
-    return getAllHabits().where((h) => h.isActive).toList();
-  }
-
   Habit? getHabitById(String id) => _habitBox.get(id);
 
   Future<void> saveHabit(Habit habit) async {
