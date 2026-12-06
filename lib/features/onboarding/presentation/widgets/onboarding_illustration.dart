@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/mood_face_icon.dart';
 import '../../../mood/data/models/mood_entry.dart';
@@ -27,10 +29,13 @@ class _OnboardingIllustrationState extends State<OnboardingIllustration>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: _durationForType(widget.type),
-    )..repeat(reverse: widget.type != OnboardingIllustrationType.moodConstellation);
+    _controller =
+        AnimationController(
+          vsync: this,
+          duration: _durationForType(widget.type),
+        )..repeat(
+          reverse: widget.type != OnboardingIllustrationType.moodConstellation,
+        );
   }
 
   Duration _durationForType(OnboardingIllustrationType type) {
@@ -68,7 +73,7 @@ class _OnboardingIllustrationState extends State<OnboardingIllustration>
               gradient: RadialGradient(
                 colors: [
                   widget.accentColor.withValues(alpha: 0.24),
-                  colors.backgroundTint.withValues(alpha: 0.08),
+                  colors.surfaceElevated.withValues(alpha: 0.08),
                   Colors.transparent,
                 ],
                 stops: const [0.0, 0.65, 1.0],
@@ -129,10 +134,7 @@ class _OnboardingIllustrationState extends State<OnboardingIllustration>
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color,
-      ),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
     );
   }
 
@@ -179,7 +181,7 @@ class _OnboardingIllustrationState extends State<OnboardingIllustration>
               border: Border.all(color: colors.border),
               boxShadow: [
                 BoxShadow(
-                  color: colors.shadow,
+                  color: colors.textPrimary.withValues(alpha: 0.07),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
@@ -218,11 +220,7 @@ class _OnboardingIllustrationState extends State<OnboardingIllustration>
 
     return Transform.translate(
       offset: Offset(dx, dy),
-      child: MoodFaceIcon(
-        mood: mood,
-        size: 46,
-        isSelected: index == 0,
-      ),
+      child: MoodFaceIcon(mood: mood, size: 46),
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,22 +41,50 @@ void main() {
     }
   });
 
-  testWidgets('BreathingExerciseScreen renders presets and controls',
-      (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: BreathingExerciseScreen()),
-    );
+  testWidgets('BreathingExerciseScreen renders presets and controls', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: BreathingExerciseScreen()));
 
     expect(find.text('Box (4-4-4-4)'), findsOneWidget);
     expect(find.text('Start'), findsOneWidget);
     expect(find.text('Stop'), findsOneWidget);
+    await tester.tap(find.text('Start'));
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('Hold'), findsOneWidget);
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ready'), findsOneWidget);
+
+    await tester.tap(find.text('4-7-8 Calm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start'));
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('7s'), findsOneWidget);
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Custom'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsNWidgets(3));
+    final inhale = tester.widget<Slider>(find.byType(Slider).first);
+    inhale.onChanged!(8);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Start'), 160);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('7s'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Stop'), 160);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
   });
 
-  testWidgets('GroundingExerciseScreen steps through 5-4-3-2-1 flow',
-      (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: GroundingExerciseScreen()),
-    );
+  testWidgets('GroundingExerciseScreen steps through 5-4-3-2-1 flow', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: GroundingExerciseScreen()));
 
     expect(find.text('5 Things You See'), findsOneWidget);
     await tester.tap(find.text('Next'));
@@ -64,20 +93,23 @@ void main() {
   });
 
   testWidgets('MindfulPauseScreen renders duration presets', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: MindfulPauseScreen()),
-    );
+    await tester.pumpWidget(const MaterialApp(home: MindfulPauseScreen()));
 
     expect(find.text('1 min'), findsOneWidget);
     expect(find.text('03:00'), findsOneWidget);
+    await tester.tap(find.text('1 min'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Begin Pause'));
+    await tester.pump(const Duration(seconds: 60));
+    expect(find.text('Pause complete'), findsOneWidget);
+    expect(find.text('00:00'), findsOneWidget);
   });
 
-  testWidgets('ThoughtReframeScreen saves a ThoughtEntry through wizard',
-      (tester) async {
+  testWidgets('ThoughtReframeScreen saves a ThoughtEntry through wizard', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(home: ThoughtReframeScreen()),
-      ),
+      const ProviderScope(child: MaterialApp(home: ThoughtReframeScreen())),
     );
 
     await tester.enterText(
@@ -99,22 +131,24 @@ void main() {
     await tester.runAsync(() => HiveDatabase.thoughtBox.clear());
   });
 
-  testWidgets('NotificationSettingsScreen renders all 4 toggles off by default',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+  testWidgets(
+    'NotificationSettingsScreen renders all 4 toggles off by default',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-        child: const MaterialApp(home: NotificationSettingsScreen()),
-      ),
-    );
-    await tester.pump();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: const MaterialApp(home: NotificationSettingsScreen()),
+        ),
+      );
+      await tester.pump();
 
-    expect(find.text('Morning Mood Check-in'), findsOneWidget);
-    expect(find.text('Evening Journal Reminder'), findsOneWidget);
-    expect(find.text('Sleep Tracking Reminder'), findsOneWidget);
-    expect(find.text('Weekly Progress Review'), findsOneWidget);
-  });
+      expect(find.text('Morning Mood Check-in'), findsOneWidget);
+      expect(find.text('Evening Journal Reminder'), findsOneWidget);
+      expect(find.text('Sleep Tracking Reminder'), findsOneWidget);
+      expect(find.text('Weekly Progress Review'), findsOneWidget);
+    },
+  );
 }

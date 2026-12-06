@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/database/hive_database.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -10,6 +11,7 @@ import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../../habits/providers/habits_provider.dart';
 import '../../../habits/providers/sleep_provider.dart';
@@ -28,32 +30,35 @@ class ProfileScreen extends ConsumerWidget {
     WidgetRef ref,
     String currentName,
   ) async {
-    final controller = TextEditingController(text: currentName);
-    final saved = await showDialog<bool>(
+    var draft = currentName;
+    final saved = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Your Name'),
-        content: TextField(
-          controller: controller,
+        scrollable: true,
+        title: const Text('Your name'),
+        content: TextFormField(
+          initialValue: currentName,
+          onChanged: (value) => draft = value,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'Enter your name'),
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(labelText: 'Name'),
+          onFieldSubmitted: (value) => Navigator.of(ctx).pop(value),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
+            onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
+            onPressed: () => Navigator.of(ctx).pop(draft),
             child: const Text('Save'),
           ),
         ],
       ),
     );
-    if (saved == true) {
-      await ref.read(settingsProvider.notifier).setUserName(controller.text);
+    if (saved != null && context.mounted) {
+      await ref.read(settingsProvider.notifier).setUserName(saved);
     }
-    controller.dispose();
   }
 
   Future<void> _deleteAllData(BuildContext context, WidgetRef ref) async {
@@ -63,7 +68,7 @@ class ProfileScreen extends ConsumerWidget {
       title: 'Delete all personal data?',
       message: isSignedIn
           ? 'This will permanently erase all mood check-ins, thought entries, daily journals, habits, and sleep logs from this device and Mindspace Cloud.'
-          : 'This will permanently erase all mood check-ins, thought entries, and daily journals stored on this device.',
+          : 'This will permanently erase all mood check-ins, thought entries, daily journals, habits, and sleep logs stored on this device.',
       confirmLabel: 'Continue',
       isDestructive: true,
     );
@@ -76,7 +81,7 @@ class ProfileScreen extends ConsumerWidget {
       confirmLabel: 'Delete Everything',
       isDestructive: true,
     );
-    if (!second) return;
+    if (!second || !context.mounted) return;
 
     await HiveDatabase.clearAllData();
     if (isSignedIn) {
@@ -106,395 +111,96 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
-    final syncState = ref.watch(syncControllerProvider);
-    final firebaseReady = Firebase.apps.isNotEmpty;
-    final authUser = firebaseReady
-        ? ref.watch(authStateProvider).valueOrNull
-        : null;
     final theme = Theme.of(context);
     final colors = context.mindspaceColors;
-    final hasName = settings.hasUserName;
-    final trimmedName = settings.userName.trim();
+    final name = settings.userName.trim();
+    final auth = Firebase.apps.isEmpty ? null : ref.watch(authStateProvider);
+    final user = auth?.valueOrNull;
+    final sync = ref.watch(syncControllerProvider);
+    final lastSynced = sync.lastSyncedAt;
+    final String accountStatus;
+    if (auth?.isLoading == true && user == null) {
+      accountStatus = 'Checking account…';
+    } else if (auth?.hasError == true && user == null) {
+      accountStatus = 'Account status is unavailable';
+    } else if (user == null) {
+      accountStatus = 'Signed out · Entries are stored on this device';
+    } else if (sync.isSyncing) {
+      accountStatus = 'Syncing with Mindspace Cloud…';
+    } else if (lastSynced != null) {
+      accountStatus = 'Last synced ${AppDateUtils.formatDateTime(lastSynced)}';
+    } else {
+      accountStatus = 'Connected to Mindspace Cloud';
+    }
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppDimensions.xl,
-            AppDimensions.md,
-            AppDimensions.xl,
-            110,
-          ),
+          padding: AppDimensions.pagePadding,
           children: [
-            Text(
-              'Profile & Settings',
-              style: theme.textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+            Semantics(
+              header: true,
+              child: Text(
+                'Profile & Settings',
+                style: theme.textTheme.headlineMedium,
               ),
             ),
             const SizedBox(height: AppDimensions.lg),
-            AppCard(
+            ListTile(
+              contentPadding: EdgeInsets.zero,
               onTap: () => _editName(context, ref, settings.userName),
-              padding: const EdgeInsets.all(AppDimensions.lg),
-              child: Row(
-                children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: colors.primarySoft,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: colors.border, width: 1.5),
-                    ),
-                    child: Center(
-                      child: hasName
-                          ? Text(
-                              trimmedName[0].toUpperCase(),
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            )
-                          : Icon(
-                              Icons.person_outline_rounded,
-                              size: 26,
-                              color: colors.textPrimary,
-                            ),
-                    ),
-                  ),
-                  const SizedBox(width: AppDimensions.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          hasName ? trimmedName : 'Set your name',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: hasName
-                                ? colors.textPrimary
-                                : colors.textSecondary,
-                          ),
-                        ),
-                        Text(
-                          'Local-first private space',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  AppCircleIconButton(
-                    icon: Icons.edit_outlined,
-                    size: 40,
-                    iconSize: 18,
-                    tooltip: 'Edit name',
-                    onTap: () => _editName(context, ref, settings.userName),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppDimensions.xl),
-            Text('Account & Cloud Sync', style: theme.textTheme.titleMedium),
-            const SizedBox(height: AppDimensions.sm),
-            AppCard(
-              padding: const EdgeInsets.all(AppDimensions.lg),
-              child: authUser == null
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: colors.secondarySoft,
-                                borderRadius: BorderRadius.circular(
-                                  AppDimensions.radiusCommon,
-                                ),
-                              ),
-                              child: Icon(
-                                Icons.cloud_off_outlined,
-                                color: colors.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(width: AppDimensions.md),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Not signed in',
-                                    style: theme.textTheme.titleSmall,
-                                  ),
-                                  Text(
-                                    'Sign in to back up and sync your data online',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: colors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppDimensions.md),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            onPressed: () => context.push('/auth'),
-                            icon: const Icon(Icons.login_rounded, size: 18),
-                            label: const Text('Sign In / Create Account'),
-                          ),
-                        ),
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: colors.secondarySoft,
-                                borderRadius: BorderRadius.circular(
-                                  AppDimensions.radiusCommon,
-                                ),
-                              ),
-                              child: Icon(
-                                Icons.cloud_done_outlined,
-                                color: colors.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(width: AppDimensions.md),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    authUser.email ?? 'Signed in',
-                                    style: theme.textTheme.titleSmall,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  Text(
-                                    syncState.isSyncing
-                                        ? 'Syncing with Firestore...'
-                                        : syncState.lastSyncedAt != null
-                                            ? 'Last synced ${AppDateUtils.formatDateTime(syncState.lastSyncedAt!)}'
-                                            : 'Connected to Mindspace Cloud',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: colors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (syncState.error != null) ...[
-                          const SizedBox(height: AppDimensions.sm),
-                          Text(
-                            syncState.error!,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.error,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: AppDimensions.md),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: AppButton(
-                                label: 'Sync Now',
-                                icon: Icons.sync_rounded,
-                                isLoading: syncState.isSyncing,
-                                loadingLabel: 'Syncing...',
-                                onPressed: () => ref
-                                    .read(syncControllerProvider.notifier)
-                                    .syncNow(),
-                              ),
-                            ),
-                            const SizedBox(width: AppDimensions.sm),
-                            OutlinedButton(
-                              onPressed: () async {
-                                final ok = await ConfirmDialog.show(
-                                  context,
-                                  title: 'Sign out?',
-                                  message:
-                                      'Your local data stays on this device, and cloud sync will pause until you sign back in.',
-                                  confirmLabel: 'Sign Out',
-                                );
-                                if (ok) {
-                                  await ref
-                                      .read(authControllerProvider.notifier)
-                                      .signOut();
-                                }
-                              },
-                              child: const Text('Sign Out'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-            ),
-            const SizedBox(height: AppDimensions.xl),
-            Text('Appearance', style: theme.textTheme.titleMedium),
-            const SizedBox(height: AppDimensions.sm),
-            AppCard(
-              padding: const EdgeInsets.all(AppDimensions.md),
-              child: SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<ThemeMode>(
-                  segments: const [
-                    ButtonSegment(
-                      value: ThemeMode.system,
-                      label: Text('System'),
-                      icon: Icon(Icons.brightness_auto_outlined, size: 18),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.light,
-                      label: Text('Light'),
-                      icon: Icon(Icons.light_mode_outlined, size: 18),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.dark,
-                      label: Text('Dark'),
-                      icon: Icon(Icons.dark_mode_outlined, size: 18),
-                    ),
-                  ],
-                  selected: {settings.themeMode},
-                  onSelectionChanged: (selected) {
-                    ref
-                        .read(settingsProvider.notifier)
-                        .setThemeMode(selected.first);
-                  },
-                ),
-              ),
-            ),
-            const SizedBox(height: AppDimensions.xl),
-            Text('Notifications', style: theme.textTheme.titleMedium),
-            const SizedBox(height: AppDimensions.sm),
-            AppCard(
-              onTap: () => context.push('/profile/notifications'),
-              padding: const EdgeInsets.all(AppDimensions.lg),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: colors.primarySoft,
-                      borderRadius: BorderRadius.circular(
-                        AppDimensions.radiusCommon,
+              leading: CircleAvatar(
+                radius: 24,
+                backgroundColor: colors.primarySoft,
+                foregroundColor: colors.primary,
+                child: name.isEmpty
+                    ? const Icon(Icons.person_outline_rounded)
+                    : Text(
+                        name.characters.first.toUpperCase(),
+                        style: theme.textTheme.titleLarge,
                       ),
-                    ),
-                    child: Icon(
-                      Icons.notifications_none_rounded,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(width: AppDimensions.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Reminders', style: theme.textTheme.titleSmall),
-                        Text(
-                          'Optional check-in & journal reminders',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: colors.textSecondary,
-                  ),
-                ],
+              ),
+              title: Text(
+                name.isEmpty ? 'Set your name' : name,
+                style: theme.textTheme.titleLarge,
+              ),
+              trailing: IconButton(
+                icon: const Icon(Icons.edit_outlined),
+                tooltip: 'Edit name',
+                onPressed: () => _editName(context, ref, settings.userName),
               ),
             ),
-            const SizedBox(height: AppDimensions.xl),
-            Text('Privacy & Data', style: theme.textTheme.titleMedium),
-            const SizedBox(height: AppDimensions.sm),
+            const SizedBox(height: AppDimensions.xxl),
+            const SectionHeader(title: 'Account & Cloud Sync'),
             AppCard(
-              onTap: () => _deleteAllData(context, ref),
-              padding: const EdgeInsets.all(AppDimensions.lg),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.error.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(
-                        AppDimensions.radiusCommon,
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.delete_forever_outlined,
-                      color: AppColors.error,
-                    ),
-                  ),
-                  const SizedBox(width: AppDimensions.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Delete All Personal Data',
-                          style: theme.textTheme.titleSmall,
-                        ),
-                        Text(
-                          'Erase all entries stored locally on this device',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppDimensions.xl),
-            Text('About Mindspace', style: theme.textTheme.titleMedium),
-            const SizedBox(height: AppDimensions.sm),
-            AppCard(
-              padding: const EdgeInsets.all(AppDimensions.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(
-                          AppDimensions.radiusCommon,
-                        ),
-                        child: Image.asset(
-                          'assets/images/app_logo_icon.png',
-                          width: 48,
-                          height: 48,
-                          fit: BoxFit.cover,
-                        ),
+                      Icon(
+                        user == null
+                            ? Icons.cloud_off_outlined
+                            : Icons.cloud_done_outlined,
+                        color: colors.primary,
                       ),
                       const SizedBox(width: AppDimensions.md),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              AppStrings.appName,
-                              style: theme.textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              AppStrings.tagline,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: colors.primary,
-                                fontWeight: FontWeight.w600,
+                            if (user != null)
+                              Text(
+                                user.email ?? 'Signed in',
+                                style: theme.textTheme.titleSmall,
+                              ),
+                            Semantics(
+                              liveRegion: sync.isSyncing,
+                              child: Text(
+                                accountStatus,
+                                style: theme.textTheme.bodySmall,
                               ),
                             ),
                           ],
@@ -502,15 +208,151 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppDimensions.md),
-                  Text(
-                    AppStrings.wellnessDisclaimer,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.textSecondary,
+                  if (user != null && sync.error != null) ...[
+                    const SizedBox(height: AppDimensions.sm),
+                    Text(
+                      sync.error!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.error,
+                      ),
                     ),
+                  ],
+                  const SizedBox(height: AppDimensions.sm),
+                  if (user == null)
+                    FilledButton.icon(
+                      onPressed: auth?.isLoading == true
+                          ? null
+                          : () => context.push('/auth'),
+                      icon: const Icon(
+                        Icons.login_rounded,
+                        size: AppDimensions.iconSm,
+                      ),
+                      label: const Text('Sign In / Create Account'),
+                    )
+                  else
+                    Wrap(
+                      spacing: AppDimensions.sm,
+                      runSpacing: AppDimensions.xs,
+                      children: [
+                        AppButton(
+                          label: 'Sync Now',
+                          icon: Icons.sync_rounded,
+                          isLoading: sync.isSyncing,
+                          loadingLabel: 'Syncing…',
+                          isOutlined: true,
+                          isFullWidth: false,
+                          onPressed: () => ref
+                              .read(syncControllerProvider.notifier)
+                              .syncNow(),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            final confirmed = await ConfirmDialog.show(
+                              context,
+                              title: 'Sign out?',
+                              message: 'Your local data stays on this device, and cloud sync will pause until you sign back in.',
+                              confirmLabel: 'Sign Out',
+                            );
+                            if (confirmed && context.mounted) {
+                              await ref
+                                  .read(authControllerProvider.notifier)
+                                  .signOut();
+                            }
+                          },
+                          child: const Text('Sign Out'),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppDimensions.xxl),
+            const SectionHeader(title: 'Preferences'),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppDimensions.lg,
+                      AppDimensions.lg,
+                      AppDimensions.lg,
+                      AppDimensions.sm,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Appearance', style: theme.textTheme.titleMedium),
+                        const SizedBox(height: AppDimensions.xs),
+                        Wrap(
+                          spacing: AppDimensions.sm,
+                          children: [
+                            for (final (mode, label) in const [
+                              (ThemeMode.system, 'System'),
+                              (ThemeMode.light, 'Light'),
+                              (ThemeMode.dark, 'Dark'),
+                            ])
+                              ChoiceChip(
+                                label: Text(label),
+                                selected: settings.themeMode == mode,
+                                onSelected: (_) => ref
+                                    .read(settingsProvider.notifier)
+                                    .setThemeMode(mode),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(
+                    height: 1,
+                    indent: AppDimensions.lg,
+                    endIndent: AppDimensions.lg,
+                  ),
+                  ListTile(
+                    leading: Icon(
+                      Icons.notifications_none_rounded,
+                      color: colors.primary,
+                    ),
+                    title: const Text('Reminders'),
+                    subtitle: const Text('Check-in and journal notifications'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/profile/notifications'),
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: AppDimensions.xxl),
+            const SectionHeader(title: 'Privacy & Data'),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                leading: Icon(
+                  Icons.delete_outline_rounded,
+                  color: colors.error,
+                ),
+                title: Text(
+                  'Delete All Personal Data',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: colors.error,
+                  ),
+                ),
+                subtitle: Text(
+                  user == null
+                      ? 'Erase the entries stored on this device'
+                      : 'Erase your local and cloud entries',
+                ),
+                onTap: () => _deleteAllData(context, ref),
+              ),
+            ),
+            const SizedBox(height: AppDimensions.xxl),
+            const SectionHeader(title: 'About Mindspace'),
+            Text(AppStrings.tagline, style: theme.textTheme.titleSmall),
+            const SizedBox(height: AppDimensions.sm),
+            Text(
+              AppStrings.wellnessDisclaimer,
+              style: theme.textTheme.bodySmall,
             ),
           ],
         ),

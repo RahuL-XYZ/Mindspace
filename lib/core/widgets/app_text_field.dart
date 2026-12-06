@@ -1,89 +1,73 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
+
 import '../theme/app_dimensions.dart';
 
-/// Search bar with clear action and optional trailing widget.
-class AppSearchBar extends StatelessWidget {
+/// Search field that stays in sync with its tab's filter state.
+class AppSearchBar extends StatefulWidget {
   const AppSearchBar({
     super.key,
     required this.hintText,
+    required this.query,
     required this.onChanged,
-    this.controller,
+    required this.onClear,
     this.hasFilterActive = false,
-    this.onClear,
-    this.trailingAction,
   });
 
   final String hintText;
+  final String query;
   final ValueChanged<String> onChanged;
-  final TextEditingController? controller;
+  final VoidCallback onClear;
   final bool hasFilterActive;
-  final VoidCallback? onClear;
-  final Widget? trailingAction;
+
+  @override
+  State<AppSearchBar> createState() => _AppSearchBarState();
+}
+
+class _AppSearchBarState extends State<AppSearchBar> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.query,
+  );
+
+  @override
+  void didUpdateWidget(covariant AppSearchBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.query != widget.query && _controller.text != widget.query) {
+      _controller.value = TextEditingValue(
+        text: widget.query,
+        selection: TextSelection.collapsed(offset: widget.query.length),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.mindspaceColors;
-    final theme = Theme.of(context);
-
-    return Row(
-      children: [
-        Expanded(
-          child: Container(
-            height: 50,
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
-              border: Border.all(color: colors.border, width: 1),
-              boxShadow: [
-                BoxShadow(
-                  color: colors.shadow,
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                const SizedBox(width: AppDimensions.lg),
-                Icon(Icons.search_rounded, size: 20, color: colors.textSecondary),
-                const SizedBox(width: AppDimensions.sm),
-                Expanded(
-                  child: TextField(
-                    controller: controller,
-                    onChanged: onChanged,
-                    style: theme.textTheme.bodyMedium,
-                    decoration: InputDecoration(
-                      hintText: hintText,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      filled: false,
-                      contentPadding: EdgeInsets.zero,
-                      isDense: true,
-                    ),
-                  ),
-                ),
-                if (hasFilterActive && onClear != null)
-                  IconButton(
-                    onPressed: onClear,
-                    icon: Icon(
-                      Icons.close_rounded,
-                      size: 18,
-                      color: colors.textSecondary,
-                    ),
-                    tooltip: 'Clear',
-                  ),
-                const SizedBox(width: AppDimensions.xs),
-              ],
-            ),
-          ),
+    return TextField(
+      controller: _controller,
+      onChanged: widget.onChanged,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: widget.hintText,
+        prefixIcon: const Icon(
+          Icons.search_rounded,
+          size: AppDimensions.iconMd,
         ),
-        if (trailingAction != null) ...[
-          const SizedBox(width: AppDimensions.sm),
-          trailingAction!,
-        ],
-      ],
+        suffixIcon: widget.hasFilterActive || widget.query.isNotEmpty
+            ? IconButton(
+                onPressed: widget.onClear,
+                tooltip: 'Clear search and filters',
+                icon: const Icon(
+                  Icons.close_rounded,
+                  size: AppDimensions.iconSm,
+                ),
+              )
+            : null,
+      ),
     );
   }
 }

@@ -2,24 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_decorations.dart';
+
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_app_bar.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../data/models/journal_entry.dart';
 import '../../providers/journal_provider.dart';
 
 /// Daily Journal form with guided reflection prompts.
 class JournalFormScreen extends ConsumerStatefulWidget {
-  const JournalFormScreen({
-    super.key,
-    this.entryId,
-    this.initialPrompt,
-  });
+  const JournalFormScreen({super.key, this.entryId, this.initialPrompt});
 
   final String? entryId;
   final String? initialPrompt;
@@ -48,8 +44,9 @@ class _JournalFormScreenState extends ConsumerState<JournalFormScreen> {
     _entryDate = DateTime.now();
 
     if (widget.entryId != null) {
-      final found =
-          ref.read(journalRepositoryProvider).getById(widget.entryId!);
+      final found = ref
+          .read(journalRepositoryProvider)
+          .getById(widget.entryId!);
       if (found != null) {
         _existing = found;
         _entryDate = found.createdAt;
@@ -122,7 +119,19 @@ class _JournalFormScreenState extends ConsumerState<JournalFormScreen> {
       updatedAt: now,
     );
 
-    await ref.read(journalListProvider.notifier).saveEntry(entry);
+    try {
+      await ref.read(journalListProvider.notifier).saveEntry(entry);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save your journal entry. Try again.'),
+          ),
+        );
+      }
+      return;
+    }
     if (mounted) {
       context.pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -139,114 +148,129 @@ class _JournalFormScreenState extends ConsumerState<JournalFormScreen> {
   @override
   Widget build(BuildContext context) {
     final isEditing = _existing != null;
-    final colors = context.mindspaceColors;
-    return Container(
-      decoration: AppDecorations.screenBackdrop(colors),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: MindspaceAppBar(
-          title: isEditing ? 'Edit Journal Entry' : 'Daily Journal',
-          actions: [
-            TextButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Save'),
-            ),
-          ],
-        ),
-        body: SafeArea(
-          child: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          children: [
-            InkWell(
-              onTap: _pickDate,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-              child: InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: 'Date',
-                  prefixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+    return Scaffold(
+      appBar: MindspaceAppBar(
+        title: isEditing ? 'Edit Journal Entry' : 'Daily Journal',
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Save'),
+          ),
+        ],
+      ),
+      body: AppContent(
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                InkWell(
+                  onTap: _pickDate,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  child: InputDecorator(
+                    decoration: const InputDecoration(
+                      labelText: 'Date',
+                      prefixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+                    ),
+                    child: Text(AppDateUtils.formatFullDate(_entryDate)),
+                  ),
                 ),
-                child: Text(AppDateUtils.formatFullDate(_entryDate)),
-              ),
+                const SizedBox(height: AppSpacing.xl),
+                CustomTextField(
+                  controller: _contentController,
+                  label: "Today's Reflection",
+                  hint: 'Write freely about your day...',
+                  minLines: 4,
+                  maxLines: 8,
+                  validator: (v) =>
+                      AppValidators.requiredField(v, label: 'Reflection'),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                Card(
+                  child: ExpansionTile(
+                    initiallyExpanded: isEditing,
+                    maintainState: true,
+                    title: const Text('Guided reflection'),
+                    subtitle: const Text('Optional prompts'),
+                    childrenPadding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      0,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                    ),
+                    children: [
+                      CustomTextField(
+                        controller: _highlightsController,
+                        label: 'What went well today?',
+                        hint: 'Even small moments count...',
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      CustomTextField(
+                        controller: _challengesController,
+                        label: 'What made me uncomfortable?',
+                        hint: 'Moments of friction or tension...',
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      CustomTextField(
+                        controller: _gratitudeController,
+                        label: 'What am I grateful for?',
+                        hint: 'People, moments, or small comforts...',
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      CustomTextField(
+                        controller: _lessonsController,
+                        label: 'What did I learn today?',
+                        hint: 'About yourself or the world...',
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      CustomTextField(
+                        controller: _botheringController,
+                        label: 'What is bothering my mind?',
+                        hint: 'Put it on paper so you can rest...',
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      CustomTextField(
+                        controller: _tomorrowController,
+                        label: 'What can I improve tomorrow?',
+                        hint: 'One gentle intention for tomorrow...',
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+                AppButton(
+                  label: isEditing ? 'Update Entry' : 'Save Entry',
+                  isLoading: _saving,
+                  loadingLabel: 'Saving...',
+                  onPressed: _save,
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+              ],
             ),
-            const SizedBox(height: AppSpacing.xl),
-            CustomTextField(
-              controller: _contentController,
-              label: "Today's Reflection",
-              hint: 'Write freely about your day...',
-              minLines: 4,
-              maxLines: 8,
-              validator: (v) =>
-                  AppValidators.requiredField(v, label: 'Reflection'),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            CustomTextField(
-              controller: _highlightsController,
-              label: 'What went well today?',
-              hint: 'Even small moments count...',
-              minLines: 2,
-              maxLines: 4,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            CustomTextField(
-              controller: _challengesController,
-              label: 'What made me uncomfortable?',
-              hint: 'Moments of friction or tension...',
-              minLines: 2,
-              maxLines: 4,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            CustomTextField(
-              controller: _gratitudeController,
-              label: 'What am I grateful for?',
-              hint: 'People, moments, or small comforts...',
-              minLines: 2,
-              maxLines: 4,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            CustomTextField(
-              controller: _lessonsController,
-              label: 'What did I learn today?',
-              hint: 'About yourself or the world...',
-              minLines: 2,
-              maxLines: 4,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            CustomTextField(
-              controller: _botheringController,
-              label: 'What is bothering my mind?',
-              hint: 'Put it on paper so you can rest...',
-              minLines: 2,
-              maxLines: 4,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            CustomTextField(
-              controller: _tomorrowController,
-              label: 'What can I improve tomorrow?',
-              hint: 'One gentle intention for tomorrow...',
-              minLines: 2,
-              maxLines: 4,
-            ),
-            const SizedBox(height: AppSpacing.xxl),
-            AppButton(
-              label: isEditing ? 'Update Entry' : 'Save Entry',
-              isLoading: _saving,
-              loadingLabel: 'Saving...',
-              onPressed: _save,
-            ),
-            const SizedBox(height: AppSpacing.xxl),
-          ],
+          ),
         ),
       ),
-    ),
-    ),
     );
   }
 }

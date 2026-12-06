@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 
 /// Reusable confirmation dialog for destructive or important actions.
@@ -43,12 +44,11 @@ class ConfirmDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.mindspaceColors;
     return AlertDialog(
+      scrollable: true,
       title: Text(title),
       content: Text(
         message,
-        style: Theme.of(context)
-            .textTheme
-            .bodyMedium
+        style: Theme.of(context).textTheme.bodyMedium
             ?.copyWith(color: colors.textSecondary),
       ),
       actions: [
@@ -59,8 +59,8 @@ class ConfirmDialog extends StatelessWidget {
         FilledButton(
           style: isDestructive
               ? FilledButton.styleFrom(
-                  backgroundColor: AppColors.error,
-                  foregroundColor: Colors.white,
+                  backgroundColor: colors.error,
+                  foregroundColor: colors.onError,
                 )
               : null,
           onPressed: () => Navigator.of(context).pop(true),

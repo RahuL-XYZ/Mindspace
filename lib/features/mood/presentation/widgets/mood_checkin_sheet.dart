@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -50,12 +51,26 @@ class _MoodCheckinSheetState extends ConsumerState<MoodCheckinSheet> {
 
   Future<void> _save() async {
     setState(() => _saving = true);
-    await ref.read(moodListProvider.notifier).addMood(
-          mood: _selectedMood,
-          emotionIndices: _selectedEmotions.toList(),
-          note: _noteController.text,
-          intensity: _intensity.round(),
+    try {
+      await ref
+          .read(moodListProvider.notifier)
+          .addMood(
+            mood: _selectedMood,
+            emotionIndices: _selectedEmotions.toList(),
+            note: _noteController.text,
+            intensity: _intensity.round(),
+          );
+    } catch (_) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save your check-in. Try again.'),
+          ),
         );
+      }
+      return;
+    }
     if (mounted) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -83,95 +98,100 @@ class _MoodCheckinSheetState extends ConsumerState<MoodCheckinSheet> {
           AppDimensions.xl + bottomInset,
         ),
         child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('How are you feeling?', style: theme.textTheme.titleLarge),
-            const SizedBox(height: AppDimensions.md),
-            MoodSelector(
-              selectedMood: _selectedMood,
-              onSelected: (m) => setState(() => _selectedMood = m),
-            ),
-            const SizedBox(height: AppDimensions.xl),
-            Text(
-              'Associated emotions (optional)',
-              style: theme.textTheme.labelLarge,
-            ),
-            const SizedBox(height: AppDimensions.sm),
-            Wrap(
-              spacing: AppDimensions.sm,
-              runSpacing: AppDimensions.sm,
-              children: ThoughtEmotion.values.map((emotion) {
-                final selected =
-                    _selectedEmotions.contains(emotion.storageIndex);
-                return FilterChip(
-                  label: Text(emotion.label),
-                  selected: selected,
-                  onSelected: (val) {
-                    setState(() {
-                      if (val) {
-                        _selectedEmotions.add(emotion.storageIndex);
-                      } else {
-                        _selectedEmotions.remove(emotion.storageIndex);
-                      }
-                    });
-                  },
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: AppDimensions.xl),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Intensity', style: theme.textTheme.labelLarge),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('How are you feeling?', style: theme.textTheme.titleLarge),
+              const SizedBox(height: AppDimensions.md),
+              MoodSelector(
+                selectedMood: _selectedMood,
+                onSelected: (m) => setState(() => _selectedMood = m),
+              ),
+              const SizedBox(height: AppDimensions.xl),
+              Text(
+                'Associated emotions (optional)',
+                style: theme.textTheme.labelLarge,
+              ),
+              const SizedBox(height: AppDimensions.sm),
+              Wrap(
+                spacing: AppDimensions.sm,
+                runSpacing: AppDimensions.sm,
+                children: ThoughtEmotion.values.map((emotion) {
+                  final selected = _selectedEmotions.contains(
+                    emotion.storageIndex,
+                  );
+                  return FilterChip(
+                    label: Text(emotion.label),
+                    selected: selected,
+                    onSelected: (val) {
+                      setState(() {
+                        if (val) {
+                          _selectedEmotions.add(emotion.storageIndex);
+                        } else {
+                          _selectedEmotions.remove(emotion.storageIndex);
+                        }
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: AppDimensions.xl),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text('Intensity', style: theme.textTheme.labelLarge),
                   ),
-                  decoration: BoxDecoration(
-                    color: colors.primarySoft,
-                    borderRadius:
-                        BorderRadius.circular(AppDimensions.radiusPill),
-                  ),
-                  child: Text(
-                    '${_intensity.round()} / 10',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: colors.textPrimary,
-                      fontWeight: FontWeight.w700,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.primarySoft,
+                      borderRadius: BorderRadius.circular(
+                        AppDimensions.radiusPill,
+                      ),
+                    ),
+                    child: Text(
+                      '${_intensity.round()} / 10',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            Slider(
-              value: _intensity,
-              min: 1,
-              max: 10,
-              divisions: 9,
-              label: '${_intensity.round()}',
-              onChanged: (v) => setState(() => _intensity = v),
-            ),
-            const SizedBox(height: AppDimensions.md),
-            TextField(
-              controller: _noteController,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                hintText: 'Add a quick note about this moment (optional)...',
+                ],
               ),
-            ),
-            const SizedBox(height: AppDimensions.xl),
-            AppButton(
-              label: 'Save Check-in',
-              isLoading: _saving,
-              loadingLabel: 'Saving...',
-              onPressed: _save,
-            ),
-          ],
+              Slider(
+                value: _intensity,
+                min: 1,
+                max: 10,
+                divisions: 9,
+                label: '${_intensity.round()}',
+                onChanged: (v) => setState(() => _intensity = v),
+              ),
+              const SizedBox(height: AppDimensions.md),
+              TextField(
+                controller: _noteController,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  hintText: 'Add a quick note about this moment (optional)...',
+                ),
+              ),
+              const SizedBox(height: AppDimensions.xl),
+              AppButton(
+                label: 'Save Check-in',
+                isLoading: _saving,
+                loadingLabel: 'Saving...',
+                onPressed: _save,
+              ),
+            ],
+          ),
         ),
       ),
-    ),
     );
   }
 }

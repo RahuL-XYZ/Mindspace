@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
+
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_app_bar.dart';
@@ -111,85 +113,81 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
         appBar: const MindspaceAppBar(title: 'Thought Reframing'),
         body: SafeArea(
           child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween<double>(
-                begin: 0,
-                end: (_step + 1) / totalSteps,
-              ),
-              duration: const Duration(milliseconds: 280),
-              curve: Curves.easeOutCubic,
-              builder: (context, value, _) => ClipRRect(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                child: LinearProgressIndicator(
-                  value: value,
-                  minHeight: 8,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Step ${_step + 1} of $totalSteps',
-              style: theme.textTheme.labelMedium,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Expanded(
-              child: SingleChildScrollView(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 260),
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0.04, 0),
-                        end: Offset.zero,
-                      ).animate(animation),
-                      child: child,
-                    ),
-                  ),
-                  child: KeyedSubtree(
-                    key: ValueKey(_step),
-                    child: _buildStepBody(theme),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (_step > 0) ...[
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => setState(() => _step--),
-                      child: const Text('Back'),
-                    ),
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0, end: (_step + 1) / totalSteps),
+                  duration: AppDimensions.transition(context),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, _) => ClipRRect(
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                    child: LinearProgressIndicator(value: value, minHeight: 8),
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Step ${_step + 1} of $totalSteps',
+                  style: theme.textTheme.labelMedium,
+                ),
+                const SizedBox(height: AppSpacing.lg),
                 Expanded(
-                  child: FilledButton(
-                    onPressed: () {
-                      if (_step < totalSteps - 1) {
-                        setState(() => _step++);
-                      } else {
-                        _saveAsThoughtEntry();
-                      }
-                    },
-                    child: Text(
-                      _step < totalSteps - 1 ? 'Next' : 'Save to Journal',
+                  child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    child: AnimatedSwitcher(
+                      duration: AppDimensions.transition(context),
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0.04, 0),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      ),
+                      child: KeyedSubtree(
+                        key: ValueKey(_step),
+                        child: _buildStepBody(theme),
+                      ),
                     ),
                   ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    if (_step > 0) ...[
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => setState(() => _step--),
+                          child: const Text('Back'),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                    ],
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () {
+                          if (_step < totalSteps - 1) {
+                            setState(() => _step++);
+                          } else {
+                            _saveAsThoughtEntry();
+                          }
+                        },
+                        child: Text(
+                          _step < totalSteps - 1 ? 'Next' : 'Save to Journal',
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
       ),
-    ),
-    ),
     );
   }
 
@@ -226,8 +224,10 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('What emotion does it create?',
-                style: theme.textTheme.titleLarge),
+            Text(
+              'What emotion does it create?',
+              style: theme.textTheme.titleLarge,
+            ),
             const SizedBox(height: AppSpacing.md),
             EmotionSelector(
               selected: _emotion,
@@ -245,8 +245,10 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('What evidence supports it?',
-                style: theme.textTheme.titleLarge),
+            Text(
+              'What evidence supports it?',
+              style: theme.textTheme.titleLarge,
+            ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Facts (not assumptions) that make this thought feel true.',
@@ -256,9 +258,7 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
             TextField(
               controller: _supportingController,
               maxLines: 4,
-              decoration: const InputDecoration(
-                hintText: 'Optional...',
-              ),
+              decoration: const InputDecoration(hintText: 'Optional...'),
             ),
           ],
         );
@@ -266,8 +266,10 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('What evidence is against it?',
-                style: theme.textTheme.titleLarge),
+            Text(
+              'What evidence is against it?',
+              style: theme.textTheme.titleLarge,
+            ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Facts, past experiences, or strengths that challenge the worry.',
@@ -277,9 +279,7 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
             TextField(
               controller: _opposingController,
               maxLines: 4,
-              decoration: const InputDecoration(
-                hintText: 'Optional...',
-              ),
+              decoration: const InputDecoration(hintText: 'Optional...'),
             ),
           ],
         );
@@ -287,8 +287,10 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('What would you tell a friend?',
-                style: theme.textTheme.titleLarge),
+            Text(
+              'What would you tell a friend?',
+              style: theme.textTheme.titleLarge,
+            ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'If a close friend shared this exact thought, what kind and realistic thing would you say?',
@@ -298,9 +300,7 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
             TextField(
               controller: _friendAdviceController,
               maxLines: 4,
-              decoration: const InputDecoration(
-                hintText: 'Optional...',
-              ),
+              decoration: const InputDecoration(hintText: 'Optional...'),
             ),
           ],
         );
@@ -308,8 +308,10 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Create a more balanced thought',
-                style: theme.textTheme.titleLarge),
+            Text(
+              'Create a more balanced thought',
+              style: theme.textTheme.titleLarge,
+            ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'A grounded, fair statement that acknowledges both reality and your ability to cope.',

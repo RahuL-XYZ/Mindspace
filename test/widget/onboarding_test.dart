@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,16 +37,15 @@ void main() {
     }
   });
 
-  testWidgets('First-time user sees onboarding, can swipe, and complete',
-      (tester) async {
+  testWidgets('First-time user sees onboarding, can swipe, and complete', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-        ],
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
         child: const MindspaceApp(),
       ),
     );
@@ -80,20 +80,19 @@ void main() {
 
     expect(prefs.getBool('mindspace_onboarding_done'), isTrue);
     expect(prefs.getString('mindspace_user_name'), 'Rahul');
-    expect(find.text('Rahul ☀️'), findsOneWidget);
+    expect(find.textContaining(', Rahul'), findsOneWidget);
     expect(find.text('How are you feeling?'), findsOneWidget);
   });
 
-  testWidgets('Skip button completes onboarding and navigates to Home',
-      (tester) async {
+  testWidgets('Skip button completes onboarding and navigates to Home', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-        ],
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
         child: const MindspaceApp(),
       ),
     );
@@ -109,18 +108,15 @@ void main() {
     expect(find.text('How are you feeling?'), findsOneWidget);
   });
 
-  testWidgets('Returning user bypasses onboarding directly to Home',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({
-      'mindspace_onboarding_done': true,
-    });
+  testWidgets('Returning user bypasses onboarding directly to Home', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'mindspace_onboarding_done': true});
     final prefs = await SharedPreferences.getInstance();
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-        ],
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
         child: const MindspaceApp(),
       ),
     );

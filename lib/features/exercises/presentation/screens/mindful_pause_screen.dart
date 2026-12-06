@@ -1,11 +1,13 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/theme/app_dimensions.dart';
+import '../../../../core/widgets/adaptive_card_grid.dart';
 import '../../../../core/widgets/app_app_bar.dart';
 
-/// Timed mindful pause with ambient breathing aura and smooth progress ring.
+/// Timed mindful pause with a progress ring.
 class MindfulPauseScreen extends StatefulWidget {
   const MindfulPauseScreen({super.key});
 
@@ -13,29 +15,16 @@ class MindfulPauseScreen extends StatefulWidget {
   State<MindfulPauseScreen> createState() => _MindfulPauseScreenState();
 }
 
-class _MindfulPauseScreenState extends State<MindfulPauseScreen>
-    with SingleTickerProviderStateMixin {
+class _MindfulPauseScreenState extends State<MindfulPauseScreen> {
   static const _durationsMinutes = [1, 3, 5, 10];
   int _selectedMinutes = 3;
   int _secondsLeft = 180;
   bool _running = false;
   bool _completed = false;
   Timer? _timer;
-  late final AnimationController _auraController;
-
-  @override
-  void initState() {
-    super.initState();
-    _auraController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 3),
-    )..repeat(reverse: true);
-  }
-
   @override
   void dispose() {
     _timer?.cancel();
-    _auraController.dispose();
     super.dispose();
   }
 
@@ -87,131 +76,102 @@ class _MindfulPauseScreenState extends State<MindfulPauseScreen>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final text = Theme.of(context).textTheme;
     final colors = context.mindspaceColors;
-    final total = (_selectedMinutes * 60).toDouble();
-    final progress = total == 0 ? 0.0 : (_secondsLeft / total).clamp(0.0, 1.0);
+    final progress = _secondsLeft / (_selectedMinutes * 60);
 
-    return Container(
-      decoration: AppDecorations.screenBackdrop(colors),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: const MindspaceAppBar(title: 'Mindful Pause'),
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppDimensions.xl),
-            child: Column(
+    return Scaffold(
+      appBar: const MindspaceAppBar(title: 'Mindful Pause'),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppDimensions.contentMaxWidth,
+            ),
+            child: ListView(
+              padding: AppDimensions.pagePadding,
               children: [
                 Wrap(
+                  alignment: WrapAlignment.center,
                   spacing: AppDimensions.sm,
-                  children: _durationsMinutes.map((mins) {
-                    return ChoiceChip(
-                      label: Text('$mins min'),
-                      selected: _selectedMinutes == mins,
-                      onSelected: (_) => _selectDuration(mins),
-                    );
-                  }).toList(),
+                  children: [
+                    for (final minutes in _durationsMinutes)
+                      ChoiceChip(
+                        label: Text('$minutes min'),
+                        selected: _selectedMinutes == minutes,
+                        onSelected: (_) => _selectDuration(minutes),
+                      ),
+                  ],
                 ),
-                const Spacer(),
-                AnimatedBuilder(
-                  animation: _auraController,
-                  builder: (context, child) {
-                    final pulse = _running ? _auraController.value : 0.2;
-                    return Stack(
+                const SizedBox(height: AppDimensions.xxxl),
+                Center(
+                  child: SizedBox.square(
+                    dimension: 156,
+                    child: Stack(
                       alignment: Alignment.center,
+                      fit: StackFit.expand,
                       children: [
-                        Container(
-                          width: 236 + (pulse * 22),
-                          height: 236 + (pulse * 22),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: colors.secondary.withValues(
-                              alpha: _running ? (0.14 + pulse * 0.12) : 0.08,
-                            ),
+                        ExcludeSemantics(
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(end: progress),
+                            duration: AppDimensions.transition(context),
+                            builder: (context, value, _) =>
+                                CircularProgressIndicator(
+                                  value: value,
+                                  strokeWidth: 6,
+                                  strokeCap: StrokeCap.round,
+                                  backgroundColor: colors.surfaceElevated,
+                                ),
                           ),
                         ),
-                        Container(
-                          width: 210,
-                          height: 210,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: colors.surface,
-                            boxShadow: [
-                              BoxShadow(
-                                color: colors.shadow,
-                                blurRadius: 20,
-                                offset: const Offset(0, 6),
-                              ),
-                            ],
-                          ),
-                        ),
-                        child!,
-                      ],
-                    );
-                  },
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      SizedBox(
-                        width: 210,
-                        height: 210,
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween<double>(begin: 1.0, end: progress),
-                          duration: const Duration(milliseconds: 850),
-                          curve: Curves.linear,
-                          builder: (context, val, _) =>
-                              CircularProgressIndicator(
-                            value: val,
-                            strokeWidth: 9,
-                            strokeCap: StrokeCap.round,
+                        Center(
+                          child: Icon(
+                            Icons.spa_outlined,
+                            size: 34,
                             color: colors.primary,
-                            backgroundColor:
-                                colors.primary.withValues(alpha: 0.16),
                           ),
                         ),
-                      ),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _completed
-                                ? 'Complete'
-                                : _formatClock(_secondsLeft),
-                            style: theme.textTheme.headlineLarge,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _completed
-                                ? 'Well done taking a pause.'
-                                : (_running
-                                    ? 'Rest your attention here'
-                                    : 'Ready'),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-                const Spacer(),
-                Row(
+                const SizedBox(height: AppDimensions.xxl),
+                Text(
+                  _formatClock(_secondsLeft),
+                  textAlign: TextAlign.center,
+                  style: text.displaySmall,
+                ),
+                const SizedBox(height: AppDimensions.xs),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _completed
+                        ? 'Pause complete'
+                        : _running
+                        ? 'Rest your attention here'
+                        : 'Ready',
+                    textAlign: TextAlign.center,
+                    style: text.bodyMedium,
+                  ),
+                ),
+                const SizedBox(height: AppDimensions.xxl),
+                AdaptiveCardGrid(
                   children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: _running ? null : _start,
-                        icon: const Icon(Icons.play_arrow_rounded),
-                        label: const Text('Begin Pause'),
+                    FilledButton.icon(
+                      onPressed: _running ? null : _start,
+                      icon: const Icon(
+                        Icons.play_arrow_rounded,
+                        size: AppDimensions.iconSm,
                       ),
+                      label: const Text('Begin Pause'),
                     ),
-                    const SizedBox(width: AppDimensions.md),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _stop,
-                        icon: const Icon(Icons.stop_rounded),
-                        label: const Text('Stop'),
+                    OutlinedButton.icon(
+                      onPressed: _stop,
+                      icon: const Icon(
+                        Icons.stop_rounded,
+                        size: AppDimensions.iconSm,
                       ),
+                      label: const Text('Stop'),
                     ),
                   ],
                 ),

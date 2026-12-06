@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_dimensions.dart';
 
@@ -29,11 +30,7 @@ class AppButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.mindspaceColors;
     final effectiveOnPressed = isLoading ? null : onPressed;
-    final spinnerColor = isOutlined
-        ? colors.textPrimary
-        : (backgroundColor != null
-            ? colors.inkButtonForeground
-            : Theme.of(context).colorScheme.onPrimary);
+    final spinnerColor = colors.textSecondary;
 
     final Widget content = isLoading
         ? Row(
@@ -50,10 +47,10 @@ class AppButton extends StatelessWidget {
               ),
               if (loadingLabel != null) ...[
                 const SizedBox(width: AppDimensions.sm),
-                Text(loadingLabel!),
+                Flexible(child: Text(loadingLabel!)),
               ] else ...[
                 const SizedBox(width: AppDimensions.sm),
-                Text(label),
+                Flexible(child: Text(label)),
               ],
             ],
           )
@@ -61,28 +58,28 @@ class AppButton extends StatelessWidget {
 
     final child = (!isLoading && icon != null)
         ? (isOutlined
-            ? OutlinedButton.icon(
-                onPressed: effectiveOnPressed,
-                icon: Icon(icon, size: AppDimensions.iconSm),
-                label: Text(label),
-              )
-            : FilledButton.icon(
-                onPressed: effectiveOnPressed,
-                style: backgroundColor != null
-                    ? FilledButton.styleFrom(backgroundColor: backgroundColor)
-                    : null,
-                icon: Icon(icon, size: AppDimensions.iconSm),
-                label: Text(label),
-              ))
+              ? OutlinedButton.icon(
+                  onPressed: effectiveOnPressed,
+                  icon: Icon(icon, size: AppDimensions.iconSm),
+                  label: Text(label),
+                )
+              : FilledButton.icon(
+                  onPressed: effectiveOnPressed,
+                  style: backgroundColor != null
+                      ? FilledButton.styleFrom(backgroundColor: backgroundColor)
+                      : null,
+                  icon: Icon(icon, size: AppDimensions.iconSm),
+                  label: Text(label),
+                ))
         : (isOutlined
-            ? OutlinedButton(onPressed: effectiveOnPressed, child: content)
-            : FilledButton(
-                onPressed: effectiveOnPressed,
-                style: backgroundColor != null
-                    ? FilledButton.styleFrom(backgroundColor: backgroundColor)
-                    : null,
-                child: content,
-              ));
+              ? OutlinedButton(onPressed: effectiveOnPressed, child: content)
+              : FilledButton(
+                  onPressed: effectiveOnPressed,
+                  style: backgroundColor != null
+                      ? FilledButton.styleFrom(backgroundColor: backgroundColor)
+                      : null,
+                  child: content,
+                ));
 
     if (isFullWidth) {
       return SizedBox(width: double.infinity, child: child);
@@ -97,7 +94,7 @@ class AppCircleIconButton extends StatelessWidget {
     super.key,
     required this.icon,
     required this.onTap,
-    this.size = 44,
+    this.size = AppDimensions.minTouchTarget,
     this.iconSize = 20,
     this.backgroundColor,
     this.iconColor,
@@ -119,15 +116,13 @@ class AppCircleIconButton extends StatelessWidget {
     final colors = context.mindspaceColors;
     final button = Material(
       color: backgroundColor ?? colors.surface,
-      shape: CircleBorder(
-        side: BorderSide(color: colors.border, width: 1),
-      ),
+      shape: CircleBorder(side: BorderSide(color: colors.border, width: 1)),
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
         child: SizedBox(
-          width: size,
-          height: size,
+          width: size.clamp(AppDimensions.minTouchTarget, double.infinity),
+          height: size.clamp(AppDimensions.minTouchTarget, double.infinity),
           child: Stack(
             alignment: Alignment.center,
             children: [

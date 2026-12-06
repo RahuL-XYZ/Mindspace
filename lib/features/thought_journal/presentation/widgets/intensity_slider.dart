@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 
@@ -15,16 +16,16 @@ class IntensitySlider extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
 
-  Color _colorForValue(int v) {
-    if (v <= 3) return AppColors.success;
-    if (v <= 6) return AppColors.warning;
-    return AppColors.error;
+  Color _colorForValue(int v, MindspaceColors colors) {
+    if (v <= 3) return colors.success;
+    if (v <= 6) return colors.warning;
+    return colors.error;
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = _colorForValue(value);
+    final color = _colorForValue(value, context.mindspaceColors);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -32,7 +33,7 @@ class IntensitySlider extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: theme.textTheme.labelLarge),
+            Expanded(child: Text(label, style: theme.textTheme.labelLarge)),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(

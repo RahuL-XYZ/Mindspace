@@ -1,5 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/theme/app_dimensions.dart';
@@ -35,8 +39,8 @@ class _MoodHistoryScreenState extends ConsumerState<MoodHistoryScreen> {
     final filtered = _selectedDay == null
         ? entries
         : entries
-            .where((e) => AppDateUtils.isSameDay(e.createdAt, _selectedDay!))
-            .toList();
+              .where((e) => AppDateUtils.isSameDay(e.createdAt, _selectedDay!))
+              .toList();
 
     return Container(
       decoration: AppDecorations.screenBackdrop(colors),
@@ -61,8 +65,7 @@ class _MoodHistoryScreenState extends ConsumerState<MoodHistoryScreen> {
             ? EmptyState(
                 icon: Icons.mood_rounded,
                 title: 'No mood check-ins yet',
-                subtitle:
-                    'Track how you feel throughout the day to notice gentle patterns over time.',
+                subtitle: 'Track how you feel throughout the day to notice gentle patterns over time.',
                 actionLabel: 'Log Your Mood',
                 onAction: () => MoodCheckinSheet.show(context),
               )
@@ -101,7 +104,8 @@ class _MoodHistoryScreenState extends ConsumerState<MoodHistoryScreen> {
                   if (filtered.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(
-                          vertical: AppDimensions.xxl),
+                        vertical: AppDimensions.xxl,
+                      ),
                       child: Center(
                         child: Text(
                           'No check-ins recorded on this day.',
@@ -114,8 +118,9 @@ class _MoodHistoryScreenState extends ConsumerState<MoodHistoryScreen> {
                   else
                     ...filtered.map(
                       (entry) => Padding(
-                        padding:
-                            const EdgeInsets.only(bottom: AppDimensions.md),
+                        padding: const EdgeInsets.only(
+                          bottom: AppDimensions.md,
+                        ),
                         child: _MoodHistoryCard(
                           entry: entry,
                           onDelete: () async {
@@ -127,7 +132,7 @@ class _MoodHistoryScreenState extends ConsumerState<MoodHistoryScreen> {
                               confirmLabel: 'Delete',
                               isDestructive: true,
                             );
-                            if (confirmed) {
+                            if (confirmed && context.mounted) {
                               await ref
                                   .read(moodListProvider.notifier)
                                   .deleteMood(entry.id);
@@ -162,10 +167,15 @@ class _MoodCalendarCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.mindspaceColors;
-    final daysInMonth =
-        DateUtils.getDaysInMonth(focusedMonth.year, focusedMonth.month);
-    final firstWeekday =
-        DateTime(focusedMonth.year, focusedMonth.month, 1).weekday;
+    final daysInMonth = DateUtils.getDaysInMonth(
+      focusedMonth.year,
+      focusedMonth.month,
+    );
+    final firstWeekday = DateTime(
+      focusedMonth.year,
+      focusedMonth.month,
+      1,
+    ).weekday;
     final leadingEmpty = firstWeekday - 1;
 
     final dayMoodMap = <int, MoodLevel>{};
@@ -176,39 +186,30 @@ class _MoodCalendarCard extends StatelessWidget {
       }
     }
 
-    const monthNames = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-
+    final textScale = MediaQuery.textScalerOf(context);
+    final dayHeight = math.max(48.0, textScale.scale(13) * 1.4 + 22);
     return AppCard(
-      padding: const EdgeInsets.all(AppDimensions.lg),
+      padding: const EdgeInsets.symmetric(vertical: AppDimensions.md),
       child: Column(
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(
+                tooltip: 'Previous month',
                 onPressed: () => onMonthChanged(
                   DateTime(focusedMonth.year, focusedMonth.month - 1),
                 ),
                 icon: const Icon(Icons.chevron_left_rounded),
               ),
-              Text(
-                '${monthNames[focusedMonth.month - 1]} ${focusedMonth.year}',
-                style: theme.textTheme.titleMedium,
+              Expanded(
+                child: Text(
+                  DateFormat.yMMMM().format(focusedMonth),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium,
+                ),
               ),
               IconButton(
+                tooltip: 'Next month',
                 onPressed: () => onMonthChanged(
                   DateTime(focusedMonth.year, focusedMonth.month + 1),
                 ),
@@ -217,80 +218,107 @@ class _MoodCalendarCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppDimensions.sm),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: const ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-                .map(
-                  (d) => SizedBox(
-                    width: 32,
-                    child: Center(
-                      child: Text(
-                        d,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: AppDimensions.sm),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: leadingEmpty + daysInMonth,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              mainAxisSpacing: 6,
-              crossAxisSpacing: 6,
-            ),
-            itemBuilder: (context, index) {
-              if (index < leadingEmpty) {
-                return const SizedBox.shrink();
-              }
-              final day = index - leadingEmpty + 1;
-              final date = DateTime(focusedMonth.year, focusedMonth.month, day);
-              final mood = dayMoodMap[day];
-              final isSelected = selectedDay != null &&
-                  AppDateUtils.isSameDay(selectedDay!, date);
-
-              return InkWell(
-                onTap: () => onDaySelected(date),
-                borderRadius: BorderRadius.circular(AppDimensions.radiusCommon),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? colors.primary
-                        : mood?.color.withValues(alpha: 0.16),
-                    borderRadius:
-                        BorderRadius.circular(AppDimensions.radiusCommon),
-                  ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = math.max(
+                constraints.maxWidth,
+                7 * AppDimensions.minTouchTarget,
+              );
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: width,
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        '$day',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w500,
-                          color: isSelected
-                              ? AppColors.textPrimaryLight
-                              : colors.textPrimary,
-                        ),
+                      Row(
+                        children: [
+                          for (final label in const [
+                            'M',
+                            'T',
+                            'W',
+                            'T',
+                            'F',
+                            'S',
+                            'S',
+                          ])
+                            Expanded(
+                              child: Text(
+                                label,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.labelSmall,
+                              ),
+                            ),
+                        ],
                       ),
-                      if (mood != null)
-                        Container(
-                          margin: const EdgeInsets.only(top: 2),
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.textPrimaryLight
-                                : mood.color,
-                            shape: BoxShape.circle,
-                          ),
+                      const SizedBox(height: AppDimensions.xs),
+                      GridView.builder(
+                        padding: EdgeInsets.zero,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: leadingEmpty + daysInMonth,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 7,
+                          mainAxisExtent: dayHeight,
                         ),
+                        itemBuilder: (context, index) {
+                          if (index < leadingEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          final day = index - leadingEmpty + 1;
+                          final date = DateTime(
+                            focusedMonth.year,
+                            focusedMonth.month,
+                            day,
+                          );
+                          final mood = dayMoodMap[day];
+                          final selected = DateUtils.isSameDay(
+                            selectedDay,
+                            date,
+                          );
+                          final dateLabel = AppDateUtils.formatFullDate(date);
+                          final shape = BorderRadius.circular(
+                            AppDimensions.radiusMd,
+                          );
+                          return Semantics(
+                            label: mood == null
+                                ? dateLabel
+                                : '$dateLabel, ${mood.label}',
+                            selected: selected,
+                            button: true,
+                            onTap: () => onDaySelected(date),
+                            excludeSemantics: true,
+                            child: Material(
+                              color: selected
+                                  ? colors.primarySoft
+                                  : Colors.transparent,
+                              borderRadius: shape,
+                              child: InkWell(
+                                onTap: () => onDaySelected(date),
+                                borderRadius: shape,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      '$day',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            fontWeight: selected
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                            color: colors.textPrimary,
+                                          ),
+                                    ),
+                                    if (mood != null) ...[
+                                      const SizedBox(height: AppDimensions.xs),
+                                      MoodFaceIcon(mood: mood, size: 12),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ],
                   ),
                 ),
@@ -304,10 +332,7 @@ class _MoodCalendarCard extends StatelessWidget {
 }
 
 class _MoodHistoryCard extends StatelessWidget {
-  const _MoodHistoryCard({
-    required this.entry,
-    required this.onDelete,
-  });
+  const _MoodHistoryCard({required this.entry, required this.onDelete});
 
   final MoodEntry entry;
   final VoidCallback onDelete;

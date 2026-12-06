@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,8 +39,9 @@ void main() {
     }
   });
 
-  testWidgets('DateRangeSelector renders options and notifies selection',
-      (tester) async {
+  testWidgets('DateRangeSelector renders options and notifies selection', (
+    tester,
+  ) async {
     InsightsRange? chosen;
     await tester.pumpWidget(
       MaterialApp(
@@ -58,8 +60,9 @@ void main() {
     expect(chosen, InsightsRange.week);
   });
 
-  testWidgets('InsightsScreen renders analytics when data exists',
-      (tester) async {
+  testWidgets('InsightsScreen renders analytics when data exists', (
+    tester,
+  ) async {
     final moodBox = HiveDatabase.moodBox;
     await tester.runAsync(() async {
       await moodBox.put(
@@ -75,35 +78,73 @@ void main() {
     });
 
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(home: InsightsScreen()),
-      ),
+      const ProviderScope(child: MaterialApp(home: InsightsScreen())),
     );
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Mood Distribution'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -400));
-    await tester.pump(const Duration(milliseconds: 200));
+    final vertical = find.byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable && widget.axisDirection == AxisDirection.down,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Mood Distribution'),
+      140,
+      scrollable: vertical,
+    );
+    expect(find.text('check-in'), findsOneWidget);
+    expect(find.textContaining('100%'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Mood Trend'),
+      140,
+      scrollable: vertical,
+    );
     expect(find.text('Mood Trend'), findsOneWidget);
     await tester.runAsync(() => moodBox.clear());
   });
 
-  testWidgets('SleepTrackerScreen and HabitsScreen render cleanly',
-      (tester) async {
+  testWidgets('Sleep and habit controls write to local storage', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(home: SleepTrackerScreen()),
-      ),
+      const ProviderScope(child: MaterialApp(home: SleepTrackerScreen())),
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Save Sleep Log'), findsOneWidget);
+    await tester.runAsync(() async {
+      final changed = HiveDatabase.sleepBox.watch().first.timeout(
+        const Duration(seconds: 5),
+      );
+      await tester.tap(find.text('Save Sleep Log'));
+      await changed;
+      await HiveDatabase.sleepBox.flush();
+      await HiveDatabase.habitBox.put(
+        'habit_test',
+        Habit(
+          id: 'habit_test',
+          name: 'Test stretch',
+          isActive: true,
+          createdAt: DateTime.now(),
+        ),
+      );
+    });
+    await tester.pumpAndSettle();
+    expect(HiveDatabase.sleepBox.values.single.duration, 8.0);
+    expect(find.text('Sleep log saved.'), findsOneWidget);
 
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(home: HabitsScreen()),
-      ),
+      const ProviderScope(child: MaterialApp(home: HabitsScreen())),
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Habit Tracker'), findsOneWidget);
+    await tester.runAsync(() async {
+      final changed = HiveDatabase.habitCompletionBox.watch().first.timeout(
+        const Duration(seconds: 5),
+      );
+      await tester.tap(find.byType(Checkbox).first);
+      await changed;
+      await HiveDatabase.habitCompletionBox.flush();
+    });
+    await tester.pumpAndSettle();
+    expect(HiveDatabase.habitCompletionBox.values.single.isCompleted, isTrue);
   });
 }

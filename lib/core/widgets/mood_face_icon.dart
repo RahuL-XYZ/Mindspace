@@ -1,201 +1,97 @@
 import 'package:flutter/material.dart';
-import '../../features/mood/data/models/mood_entry.dart';
 
-/// Custom-painted circular mood face for each [MoodLevel].
+import '../../features/mood/data/models/mood_entry.dart';
+import '../theme/app_colors.dart';
+
 class MoodFaceIcon extends StatelessWidget {
-  const MoodFaceIcon({
-    super.key,
-    required this.mood,
-    this.size = 44,
-    this.isSelected = false,
-  });
+  const MoodFaceIcon({super.key, required this.mood, this.size = 44});
 
   final MoodLevel mood;
   final double size;
-  final bool isSelected;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        boxShadow: isSelected
-            ? [
-                BoxShadow(
-                  color: mood.color.withValues(alpha: 0.45),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
-      ),
-      child: CustomPaint(
-        painter: _MoodFacePainter(mood: mood),
-      ),
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _MoodFacePainter(mood),
     );
   }
 }
 
 class _MoodFacePainter extends CustomPainter {
-  const _MoodFacePainter({required this.mood});
+  const _MoodFacePainter(this.mood);
 
   final MoodLevel mood;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2;
-
-    // Base circle
-    final bgPaint = Paint()..color = mood.color;
-    canvas.drawCircle(center, radius, bgPaint);
-
-    // Subtle top-left highlight
-    final highlightPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.22)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(
-      Offset(center.dx - radius * 0.22, center.dy - radius * 0.25),
-      radius * 0.42,
-      highlightPaint,
-    );
-
+    canvas.scale(size.width / 40, size.height / 40);
     final ink = Paint()
-      ..color = const Color(0xFF1E1E1E)
-      ..strokeWidth = size.width * 0.065
+      ..color = AppColors.moodInk
+      ..strokeWidth = 1.65
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
+    final fill = Paint()..color = AppColors.moodInk;
+    canvas.drawCircle(const Offset(20, 20), 20, Paint()..color = mood.color);
 
-    final fillInk = Paint()
-      ..color = const Color(0xFF1E1E1E)
-      ..style = PaintingStyle.fill;
-
-    final eyeY = center.dy - radius * 0.1;
-    final eyeDx = radius * 0.32;
+    for (final x in [14.0, 26.0]) {
+      if (mood == MoodLevel.great) {
+        canvas.drawPath(
+          Path()
+            ..moveTo(x - 2, 17)
+            ..quadraticBezierTo(x, 13, x + 2, 17),
+          ink,
+        );
+      } else {
+        canvas.drawCircle(
+          Offset(x, 17),
+          mood == MoodLevel.anxious ? 1.8 : 1.45,
+          fill,
+        );
+      }
+    }
 
     switch (mood) {
       case MoodLevel.great:
-        // Happy open/sparkle eyes + big smile
-        canvas.drawCircle(
-          Offset(center.dx - eyeDx, eyeY),
-          radius * 0.1,
-          fillInk,
+        canvas.drawPath(
+          Path()
+            ..moveTo(13, 22)
+            ..quadraticBezierTo(20, 24, 27, 22)
+            ..quadraticBezierTo(20, 34, 13, 22),
+          ink,
         );
-        canvas.drawCircle(
-          Offset(center.dx + eyeDx, eyeY),
-          radius * 0.1,
-          fillInk,
-        );
-        final smile = Path()
-          ..moveTo(center.dx - radius * 0.36, center.dy + radius * 0.14)
-          ..quadraticBezierTo(
-            center.dx,
-            center.dy + radius * 0.56,
-            center.dx + radius * 0.36,
-            center.dy + radius * 0.14,
-          );
-        canvas.drawPath(smile, ink);
-
       case MoodLevel.good:
-        // Soft dot eyes + gentle smile
-        canvas.drawCircle(
-          Offset(center.dx - eyeDx, eyeY),
-          radius * 0.09,
-          fillInk,
+        canvas.drawPath(
+          Path()
+            ..moveTo(15, 23)
+            ..quadraticBezierTo(20, 30, 25, 23),
+          ink,
         );
-        canvas.drawCircle(
-          Offset(center.dx + eyeDx, eyeY),
-          radius * 0.09,
-          fillInk,
-        );
-        final smile = Path()
-          ..moveTo(center.dx - radius * 0.28, center.dy + radius * 0.18)
-          ..quadraticBezierTo(
-            center.dx,
-            center.dy + radius * 0.42,
-            center.dx + radius * 0.28,
-            center.dy + radius * 0.18,
-          );
-        canvas.drawPath(smile, ink);
-
       case MoodLevel.okay:
-        // Calm neutral eyes + straight/gentle line mouth
-        canvas.drawCircle(
-          Offset(center.dx - eyeDx, eyeY),
-          radius * 0.085,
-          fillInk,
-        );
-        canvas.drawCircle(
-          Offset(center.dx + eyeDx, eyeY),
-          radius * 0.085,
-          fillInk,
-        );
-        canvas.drawLine(
-          Offset(center.dx - radius * 0.24, center.dy + radius * 0.24),
-          Offset(center.dx + radius * 0.24, center.dy + radius * 0.24),
-          ink,
-        );
-
+        canvas.drawLine(const Offset(16, 25), const Offset(24, 25), ink);
       case MoodLevel.low:
-        // Closed squinting > < eyes + small wavy/frown mouth (like Tue in ref)
-        final leftEye = Path()
-          ..moveTo(center.dx - eyeDx - radius * 0.1, eyeY - radius * 0.08)
-          ..lineTo(center.dx - eyeDx + radius * 0.06, eyeY)
-          ..lineTo(center.dx - eyeDx - radius * 0.1, eyeY + radius * 0.08);
-        final rightEye = Path()
-          ..moveTo(center.dx + eyeDx + radius * 0.1, eyeY - radius * 0.08)
-          ..lineTo(center.dx + eyeDx - radius * 0.06, eyeY)
-          ..lineTo(center.dx + eyeDx + radius * 0.1, eyeY + radius * 0.08);
-        canvas.drawPath(leftEye, ink);
-        canvas.drawPath(rightEye, ink);
-        final mouth = Path()
-          ..moveTo(center.dx - radius * 0.2, center.dy + radius * 0.3)
-          ..quadraticBezierTo(
-            center.dx,
-            center.dy + radius * 0.14,
-            center.dx + radius * 0.2,
-            center.dy + radius * 0.3,
-          );
-        canvas.drawPath(mouth, ink);
-
+        canvas.drawPath(
+          Path()
+            ..moveTo(15, 27)
+            ..quadraticBezierTo(20, 21, 25, 27),
+          ink,
+        );
       case MoodLevel.anxious:
-        // Furrowed brows + tense eyes + small tense mouth (like Mon in ref)
-        canvas.drawLine(
-          Offset(center.dx - eyeDx - radius * 0.14, eyeY - radius * 0.22),
-          Offset(center.dx - eyeDx + radius * 0.12, eyeY - radius * 0.08),
+        canvas.drawOval(
+          Rect.fromCenter(center: const Offset(20, 26), width: 5, height: 6),
           ink,
         );
-        canvas.drawLine(
-          Offset(center.dx + eyeDx + radius * 0.14, eyeY - radius * 0.22),
-          Offset(center.dx + eyeDx - radius * 0.12, eyeY - radius * 0.08),
+        canvas.drawPath(
+          Path()
+            ..moveTo(11, 13)
+            ..quadraticBezierTo(14, 13, 16, 11)
+            ..moveTo(24, 11)
+            ..quadraticBezierTo(26, 13, 29, 13),
           ink,
         );
-        canvas.drawCircle(
-          Offset(center.dx - eyeDx, eyeY + radius * 0.04),
-          radius * 0.085,
-          fillInk,
-        );
-        canvas.drawCircle(
-          Offset(center.dx + eyeDx, eyeY + radius * 0.04),
-          radius * 0.085,
-          fillInk,
-        );
-        final frown = Path()
-          ..moveTo(center.dx - radius * 0.24, center.dy + radius * 0.34)
-          ..quadraticBezierTo(
-            center.dx,
-            center.dy + radius * 0.16,
-            center.dx + radius * 0.24,
-            center.dy + radius * 0.34,
-          );
-        canvas.drawPath(frown, ink);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _MoodFacePainter oldDelegate) =>
-      oldDelegate.mood != mood;
+  bool shouldRepaint(_MoodFacePainter oldDelegate) => oldDelegate.mood != mood;
 }

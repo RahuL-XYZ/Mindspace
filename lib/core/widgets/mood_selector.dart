@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../features/mood/data/models/mood_entry.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimensions.dart';
 import 'mood_face_icon.dart';
 
-/// 5-option mood selector rendered with [MoodFaceIcon].
 class MoodSelector extends StatelessWidget {
   const MoodSelector({
     super.key,
@@ -15,78 +15,73 @@ class MoodSelector extends StatelessWidget {
   final MoodLevel? selectedMood;
   final ValueChanged<MoodLevel> onSelected;
 
-  static const List<MoodLevel> _ordered = [
-    MoodLevel.great,
-    MoodLevel.good,
-    MoodLevel.okay,
-    MoodLevel.low,
-    MoodLevel.anxious,
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final colors = context.mindspaceColors;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: _ordered.map((mood) {
-        final isSelected = selectedMood == mood;
-        return Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            child: InkWell(
-              onTap: () => onSelected(mood),
-              borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(
-                  vertical: AppDimensions.sm + 2,
-                  horizontal: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? mood.color.withValues(alpha: 0.16)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-                  border: Border.all(
-                    color: isSelected ? mood.color : Colors.transparent,
-                    width: 1.5,
+    final text = Theme.of(context).textTheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minimumWidth = (MediaQuery.textScalerOf(context).scale(12) * 4.15)
+            .clamp(AppDimensions.minTouchTarget, double.infinity);
+        final columns = (constraints.maxWidth / minimumWidth).floor().clamp(
+          1,
+          5,
+        );
+        return Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            for (final mood in MoodLevel.values.reversed)
+              SizedBox(
+                width: (constraints.maxWidth / columns).floorToDouble(),
+                child: Semantics(
+                  button: true,
+                  selected: mood == selectedMood,
+                  child: InkWell(
+                    onTap: () => onSelected(mood),
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+                    child: AnimatedContainer(
+                      duration: AppDimensions.transition(context),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppDimensions.sm,
+                      ),
+                      decoration: BoxDecoration(
+                        color: mood == selectedMood
+                            ? colors.primarySoft
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(
+                          AppDimensions.radiusMd,
+                        ),
+                        border: Border.all(
+                          color: mood == selectedMood
+                              ? colors.primary
+                              : Colors.transparent,
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          MoodFaceIcon(mood: mood, size: 34),
+                          const SizedBox(height: AppDimensions.xs),
+                          Text(
+                            mood.label,
+                            textAlign: TextAlign.center,
+                            style: text.labelSmall?.copyWith(
+                              color: mood == selectedMood
+                                  ? colors.textPrimary
+                                  : colors.textSecondary,
+                              fontWeight: mood == selectedMood
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AnimatedScale(
-                      scale: isSelected ? 1.08 : 1.0,
-                      duration: const Duration(milliseconds: 200),
-                      child: MoodFaceIcon(
-                        mood: mood,
-                        size: 42,
-                        isSelected: isSelected,
-                      ),
-                    ),
-                    const SizedBox(height: AppDimensions.xs + 2),
-                    Text(
-                      mood.label,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
-                        color: isSelected
-                            ? colors.textPrimary
-                            : colors.textSecondary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
               ),
-            ),
-          ),
+          ],
         );
-      }).toList(),
+      },
     );
   }
 }
