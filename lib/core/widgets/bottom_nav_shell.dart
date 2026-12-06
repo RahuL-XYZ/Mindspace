@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/soundscapes/presentation/widgets/soundscape_mini_player.dart';
 import '../theme/app_dimensions.dart';
 import 'app_bottom_navigation.dart';
 
@@ -51,16 +52,22 @@ class BottomNavShell extends StatelessWidget {
       ),
       bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
           ? null
-          : AppBottomNavigation(
-              currentIndex: navigationShell.currentIndex,
-              destinations: _destinations,
-              onTap: (index) {
-                FocusScope.of(context).unfocus();
-                navigationShell.goBranch(
-                  index,
-                  initialLocation: index == navigationShell.currentIndex,
-                );
-              },
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SoundscapeMiniPlayer(),
+                AppBottomNavigation(
+                  currentIndex: navigationShell.currentIndex,
+                  destinations: _destinations,
+                  onTap: (index) {
+                    FocusScope.of(context).unfocus();
+                    navigationShell.goBranch(
+                      index,
+                      initialLocation: index == navigationShell.currentIndex,
+                    );
+                  },
+                ),
+              ],
             ),
     );
   }

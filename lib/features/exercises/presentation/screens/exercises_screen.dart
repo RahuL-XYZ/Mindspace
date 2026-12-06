@@ -4,12 +4,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
+import '../../../../core/widgets/adaptive_card_grid.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/choice_filter_row.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/wellness_illustration.dart';
+import '../../../soundscapes/presentation/widgets/soundscape_card.dart';
+import '../../../soundscapes/providers/soundscapes_provider.dart';
 import '../../providers/exercises_provider.dart';
 
 class ExercisesScreen extends ConsumerStatefulWidget {
@@ -23,18 +26,43 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
   String _query = '';
   String _category = 'All';
 
-  static const _categories = ['All', 'Breathing', 'Grounding', 'Reframing'];
+  static const _categories = [
+    'All',
+    'Sounds',
+    'Breathing',
+    'Grounding',
+    'Reframing',
+  ];
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final query = _query.trim().toLowerCase();
-    final exercises = _ExerciseItem.items.where((item) {
-      return (_category == 'All' || item.category == _category) &&
-          (item.title.toLowerCase().contains(query) ||
-              item.description.toLowerCase().contains(query) ||
-              item.duration.toLowerCase().contains(query));
-    }).toList();
+    final showSounds = _category == 'All' || _category == 'Sounds';
+    final soundState = ref.watch(soundscapesProvider);
+    final soundNotifier = ref.read(soundscapesProvider.notifier);
+    final matchingSounds = showSounds
+        ? soundState.items.where((s) {
+            if (query.isEmpty) return true;
+            return s.title.toLowerCase().contains(query) ||
+                s.description.toLowerCase().contains(query) ||
+                s.category.label.toLowerCase().contains(query);
+          }).toList()
+        : const [];
+    final previewSounds = _category == 'Sounds'
+        ? matchingSounds
+        : matchingSounds.take(2).toList();
+
+    final exercises = _category == 'Sounds'
+        ? const <_ExerciseItem>[]
+        : _ExerciseItem.items.where((item) {
+            return (_category == 'All' || item.category == _category) &&
+                (item.title.toLowerCase().contains(query) ||
+                    item.description.toLowerCase().contains(query) ||
+                    item.duration.toLowerCase().contains(query));
+          }).toList();
+
+    final hasResults = previewSounds.isNotEmpty || exercises.isNotEmpty;
 
     return Scaffold(
       body: SafeArea(
@@ -63,19 +91,61 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
               onSelected: (value) => setState(() => _category = value),
             ),
             const SizedBox(height: AppDimensions.lg),
-            if (exercises.isEmpty)
+            if (!hasResults)
               const EmptyState(
                 icon: Icons.search_rounded,
-                title: 'No matching exercises',
+                title: 'No matching calm tools',
                 subtitle: 'Try a different search or category.',
               )
             else ...[
-              const SectionHeader(title: 'Mindfulness exercises'),
-              for (final item in exercises)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppDimensions.md),
-                  child: _ExerciseCard(item: item),
+              if (previewSounds.isNotEmpty) ...[
+                SectionHeader(
+                  title: 'Soundscapes',
+                  actionLabel: 'View All',
+                  onAction: () => context.push('/soundscapes'),
                 ),
+                Text(
+                  'Ambient nature sounds for calm, focus, and sleep.',
+                  style: text.bodySmall,
+                ),
+                const SizedBox(height: AppDimensions.md),
+                AdaptiveCardGrid(
+                  children: [
+                    for (final sound in previewSounds)
+                      SizedBox(
+                        height: 152,
+                        child: SoundscapeCard(
+                          soundscape: sound,
+                          compact: true,
+                          isActive: soundState.activeSoundId == sound.id,
+                          isPlaying:
+                              soundState.activeSoundId == sound.id &&
+                              soundState.isPlaying,
+                          onTap: () {
+                            soundNotifier.selectSound(sound.id, autoPlay: true);
+                            context.push('/soundscapes/player');
+                          },
+                          onPlayTap: () => soundNotifier.selectSound(
+                            sound.id,
+                            autoPlay: true,
+                            toggleIfActive: true,
+                          ),
+                          onFavouriteTap: () =>
+                              soundNotifier.toggleFavourite(sound.id),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppDimensions.xl),
+              ],
+              if (exercises.isNotEmpty) ...[
+                const SectionHeader(title: 'Mindfulness exercises'),
+                for (final item in exercises)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppDimensions.md),
+                    child: _ExerciseCard(item: item),
+                  ),
+              ],
             ],
             const SizedBox(height: AppDimensions.sm),
             const _ReflectionPrompt(),

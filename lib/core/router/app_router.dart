@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../features/auth/presentation/screens/auth_screen.dart';
 import '../../features/exercises/presentation/screens/breathing_exercise_screen.dart';
 import '../../features/exercises/presentation/screens/exercises_screen.dart';
@@ -18,6 +19,8 @@ import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/profile/presentation/screens/notification_settings_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/profile/providers/settings_provider.dart';
+import '../../features/soundscapes/presentation/screens/soundscape_player_screen.dart';
+import '../../features/soundscapes/presentation/screens/soundscapes_screen.dart';
 import '../../features/thought_journal/presentation/screens/journal_hub_screen.dart';
 import '../../features/thought_journal/presentation/screens/thought_detail_screen.dart';
 import '../../features/thought_journal/presentation/screens/thought_form_screen.dart';
@@ -145,6 +148,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/exercises/pause',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const MindfulPauseScreen(),
+      ),
+      GoRoute(
+        path: '/soundscapes',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const SoundscapesScreen(),
+      ),
+      GoRoute(
+        path: '/soundscapes/player',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            SoundscapePlayerScreen(soundId: state.uri.queryParameters['id']),
       ),
       GoRoute(
         path: '/profile/notifications',
