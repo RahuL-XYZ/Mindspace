@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/theme/app_dimensions.dart';
@@ -58,7 +58,8 @@ class _GroundingExerciseScreenState extends State<GroundingExerciseScreen> {
       count: 2,
       sense: 'Smell',
       icon: Icons.air_rounded,
-      instruction: 'Notice 2 scents you can smell, or recall 2 favorite scents.',
+      instruction:
+          'Notice 2 scents you can smell, or recall 2 favorite scents.',
       hint: 'Optional: fresh air, coffee, soap...',
     ),
     _GroundingPrompt(
@@ -125,15 +126,7 @@ class _GroundingExerciseScreenState extends State<GroundingExerciseScreen> {
                           size: 64,
                           color: colors.textPrimary,
                         ),
-                      )
-                          .animate()
-                          .scale(
-                            begin: const Offset(0.7, 0.7),
-                            end: const Offset(1.0, 1.0),
-                            duration: 450.ms,
-                            curve: Curves.easeOutBack,
-                          )
-                          .fadeIn(duration: 350.ms),
+                      ),
                       const SizedBox(height: AppDimensions.lg),
                       Text(
                         'Grounding Complete',
@@ -163,11 +156,12 @@ class _GroundingExerciseScreenState extends State<GroundingExerciseScreen> {
                           begin: 0,
                           end: (_stepIndex + 1) / _steps.length,
                         ),
-                        duration: const Duration(milliseconds: 300),
+                        duration: AppDimensions.transition(context),
                         curve: Curves.easeOutCubic,
                         builder: (context, value, _) => ClipRRect(
-                          borderRadius:
-                              BorderRadius.circular(AppDimensions.radiusPill),
+                          borderRadius: BorderRadius.circular(
+                            AppDimensions.radiusPill,
+                          ),
                           child: LinearProgressIndicator(
                             value: value,
                             minHeight: 8,
@@ -178,19 +172,21 @@ class _GroundingExerciseScreenState extends State<GroundingExerciseScreen> {
                       const SizedBox(height: AppDimensions.xl),
                       Expanded(
                         child: SingleChildScrollView(
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
                           child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 280),
+                            duration: AppDimensions.transition(context),
                             transitionBuilder: (child, animation) =>
                                 FadeTransition(
-                              opacity: animation,
-                              child: SlideTransition(
-                                position: Tween<Offset>(
-                                  begin: const Offset(0.05, 0),
-                                  end: Offset.zero,
-                                ).animate(animation),
-                                child: child,
-                              ),
-                            ),
+                                  opacity: animation,
+                                  child: SlideTransition(
+                                    position: Tween<Offset>(
+                                      begin: const Offset(0.05, 0),
+                                      end: Offset.zero,
+                                    ).animate(animation),
+                                    child: child,
+                                  ),
+                                ),
                             child: AppCard(
                               key: ValueKey(_stepIndex),
                               padding: const EdgeInsets.all(AppDimensions.xl),
@@ -219,9 +215,9 @@ class _GroundingExerciseScreenState extends State<GroundingExerciseScreen> {
                                           '${step.count} Things You ${step.sense}',
                                           style: theme.textTheme.headlineSmall
                                               ?.copyWith(
-                                            color: colors.textPrimary,
-                                            fontWeight: FontWeight.w700,
-                                          ),
+                                                color: colors.textPrimary,
+                                                fontWeight: FontWeight.w700,
+                                              ),
                                         ),
                                       ),
                                     ],

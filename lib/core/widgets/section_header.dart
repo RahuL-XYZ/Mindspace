@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
+
 import '../theme/app_dimensions.dart';
 
-/// Consistent section header with optional trailing arrow or action button.
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
@@ -19,54 +18,63 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = context.mindspaceColors;
+    final titleWidget = Semantics(
+      header: true,
+      child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+    );
+    final action = onAction;
+    final label = actionLabel;
+    final Widget? trailing;
+    if (action != null && showArrowIcon) {
+      trailing = IconButton(
+        tooltip: label ?? 'More actions',
+        onPressed: action,
+        icon: const Icon(
+          Icons.arrow_forward_rounded,
+          size: AppDimensions.iconSm,
+        ),
+      );
+    } else if (action != null && label != null) {
+      trailing = TextButton(
+        onPressed: action,
+        child: Text(label, textAlign: TextAlign.center),
+      );
+    } else {
+      trailing = null;
+    }
 
+    final actionWidget = trailing;
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppDimensions.md),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colors.textPrimary,
-              ),
-            ),
-          ),
-          if (onAction != null && showArrowIcon)
-            InkWell(
-              onTap: onAction,
-              borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
-              child: Padding(
-                padding: const EdgeInsets.all(6),
-                child: Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 20,
-                  color: colors.textSecondary,
-                ),
-              ),
-            )
-          else if (actionLabel != null && onAction != null)
-            TextButton(
-              onPressed: onAction,
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                foregroundColor: colors.textSecondary,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(actionLabel!),
-                  const SizedBox(width: 2),
-                  const Icon(Icons.chevron_right_rounded, size: 16),
-                ],
-              ),
-            ),
-        ],
+      padding: EdgeInsets.only(
+        bottom: actionWidget == null ? AppDimensions.md : AppDimensions.xs,
       ),
+      child: actionWidget == null
+          ? titleWidget
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final scaledSize = MediaQuery.textScalerOf(context).scale(14);
+                if (label != null &&
+                    !showArrowIcon &&
+                    constraints.maxWidth < scaledSize * 17) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [titleWidget, actionWidget],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: titleWidget),
+                    const SizedBox(width: AppDimensions.sm),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth * 0.48,
+                      ),
+                      child: actionWidget,
+                    ),
+                  ],
+                );
+              },
+            ),
     );
   }
 }

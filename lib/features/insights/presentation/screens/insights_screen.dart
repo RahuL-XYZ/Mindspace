@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
+import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -15,7 +17,6 @@ import '../widgets/mood_trend_chart.dart';
 import '../widgets/summary_stats_row.dart';
 import '../widgets/trigger_frequency_chart.dart';
 
-/// Insights & Analytics dashboard styled after the reference's Emotional Check-ins & cards.
 class InsightsScreen extends ConsumerWidget {
   const InsightsScreen({super.key});
 
@@ -31,13 +32,14 @@ class InsightsScreen extends ConsumerWidget {
         context: context,
         firstDate: DateTime(2020),
         lastDate: now,
-        initialDateRange: existing ??
+        initialDateRange:
+            existing ??
             DateTimeRange(
               start: now.subtract(const Duration(days: 14)),
               end: now,
             ),
       );
-      if (picked != null) {
+      if (picked != null && context.mounted) {
         ref.read(customInsightsRangeProvider.notifier).state = picked;
         ref.read(insightsRangeProvider.notifier).state = InsightsRange.custom;
       }
@@ -52,6 +54,18 @@ class InsightsScreen extends ConsumerWidget {
     final customRange = ref.watch(customInsightsRangeProvider);
     final data = ref.watch(insightsDataProvider);
     final theme = Theme.of(context);
+    final today = DateUtils.dateOnly(DateTime.now());
+    final begin = selectedRange == InsightsRange.custom
+        ? customRange?.start
+        : selectedRange.days == null
+        ? null
+        : today.subtract(Duration(days: selectedRange.days! - 1));
+    final end = selectedRange == InsightsRange.custom
+        ? customRange?.end ?? today
+        : today;
+    final period = begin == null
+        ? selectedRange.label
+        : '${AppDateUtils.formatShortDate(begin)} – ${AppDateUtils.formatShortDate(end)}';
     final colors = context.mindspaceColors;
 
     return Scaffold(
@@ -59,12 +73,7 @@ class InsightsScreen extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppDimensions.xl,
-            AppDimensions.md,
-            AppDimensions.xl,
-            110,
-          ),
+          padding: AppDimensions.pagePadding,
           children: [
             Row(
               children: [
@@ -104,15 +113,14 @@ class InsightsScreen extends ConsumerWidget {
                 child: EmptyState(
                   icon: Icons.insights_rounded,
                   title: 'No insights for this period',
-                  subtitle:
-                      'Record moods, thoughts, journals, or sleep to see patterns in your data.',
+                  subtitle: 'Record moods, thoughts, journals, or sleep to see patterns in your data.',
                 ),
               )
             else ...[
               SummaryStatsRow(data: data),
               const SizedBox(height: AppDimensions.lg),
               if (data.insightMessages.isNotEmpty) ...[
-                InsightCard(messages: data.insightMessages),
+                InsightCard(messages: data.insightMessages, period: period),
                 const SizedBox(height: AppDimensions.lg),
               ],
               MoodDistributionChart(distribution: data.moodDistribution),
@@ -128,10 +136,7 @@ class InsightsScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Sleep & Habits',
-                      style: theme.textTheme.titleMedium,
-                    ),
+                    Text('Sleep & Habits', style: theme.textTheme.titleMedium),
                     const SizedBox(height: AppDimensions.sm),
                     Text(
                       data.averageSleepHours != null

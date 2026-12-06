@@ -6,15 +6,4 @@ abstract final class AppValidators {
     }
     return null;
   }
-
-  static String? minLength(
-    String? value,
-    int min, {
-    String label = 'This field',
-  }) {
-    if (value == null || value.trim().length < min) {
-      return '$label must be at least $min characters';
-    }
-    return null;
-  }
 }

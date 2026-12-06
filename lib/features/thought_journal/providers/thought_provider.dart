@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/utils/date_utils.dart';
 import '../../sync/providers/sync_provider.dart';
 import '../data/models/thought_entry.dart';
 import '../data/repositories/thought_repository.dart';
@@ -39,13 +38,6 @@ final thoughtListProvider =
     NotifierProvider<ThoughtNotifier, List<ThoughtEntry>>(
   ThoughtNotifier.new,
 );
-
-/// Number of thought entries recorded today.
-final todayThoughtCountProvider = Provider<int>((ref) {
-  final thoughts = ref.watch(thoughtListProvider);
-  final now = DateTime.now();
-  return thoughts.where((t) => AppDateUtils.isSameDay(t.createdAt, now)).length;
-});
 
 /// Filter state for Thought Journal list screen.
 class ThoughtFilterState {

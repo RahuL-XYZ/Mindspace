@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/utils/date_utils.dart';
@@ -13,146 +14,151 @@ import '../../data/models/thought_entry.dart';
 import '../../providers/thought_provider.dart';
 import '../widgets/thought_card.dart';
 
-/// Journal tab hosting both Thought Journal and Daily Journal in the reference style.
-class JournalHubScreen extends ConsumerStatefulWidget {
+class JournalHubScreen extends StatefulWidget {
   const JournalHubScreen({super.key, this.initialTab = 0});
 
   final int initialTab;
 
   @override
-  ConsumerState<JournalHubScreen> createState() => _JournalHubScreenState();
+  State<JournalHubScreen> createState() => _JournalHubScreenState();
 }
 
-class _JournalHubScreenState extends ConsumerState<JournalHubScreen>
+class _JournalHubScreenState extends State<JournalHubScreen>
     with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+  late final TabController _tabs;
+  late int _selectedTab;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
-      length: 2,
-      vsync: this,
-      initialIndex: widget.initialTab,
-    );
-    _tabController.addListener(() {
-      if (mounted) setState(() {});
-    });
+    _selectedTab = widget.initialTab;
+    _tabs = TabController(length: 2, vsync: this, initialIndex: _selectedTab)
+      ..addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (_selectedTab != _tabs.index) setState(() => _selectedTab = _tabs.index);
   }
 
   @override
   void didUpdateWidget(covariant JournalHubScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.initialTab != widget.initialTab &&
-        _tabController.index != widget.initialTab) {
-      _tabController.animateTo(widget.initialTab);
+        _tabs.index != widget.initialTab) {
+      _tabs.animateTo(
+        widget.initialTab,
+        duration: AppDimensions.transition(context),
+      );
     }
   }
 
   @override
   void dispose() {
-    _tabController.dispose();
+    _tabs.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isThoughtTab = _tabController.index == 0;
+    final isThought = _selectedTab == 0;
+    final text = Theme.of(context).textTheme;
     final colors = context.mindspaceColors;
-    final theme = Theme.of(context);
-
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final tabHeight = (MediaQuery.textScalerOf(context).scale(14) * 2.5).clamp(
+      48.0,
+      double.infinity,
+    );
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      floatingActionButton: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.only(
-            bottom: AppDimensions.navBarHeight + AppDimensions.lg,
-          ),
-          child: FloatingActionButton.extended(
-            onPressed: () {
-              if (isThoughtTab) {
-                context.push('/journal/new');
-              } else {
-                context.push('/journal/daily/new');
-              }
-            },
-            icon: const Icon(Icons.add_rounded),
-            label: Text(isThoughtTab ? 'New Thought' : 'New Entry'),
-          ),
-        ),
-      ),
       body: SafeArea(
         bottom: false,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppDimensions.xl,
-                AppDimensions.md,
-                AppDimensions.xl,
-                AppDimensions.md,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Journal',
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+            if (!keyboardOpen)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppDimensions.xl,
+                  AppDimensions.lg,
+                  AppDimensions.xl,
+                  AppDimensions.sm,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text('Journal', style: text.headlineMedium),
+                          ),
+                        ),
+                        if (isThought)
+                          AppCircleIconButton(
+                            icon: Icons.bolt_outlined,
+                            tooltip: 'Quick Capture',
+                            onTap: () => context.push('/journal/quick'),
+                          ),
+                        const SizedBox(width: AppDimensions.sm),
+                        Flexible(
+                          child: FilledButton(
+                            onPressed: () => context.push(
+                              isThought ? '/journal/new' : '/journal/daily/new',
+                            ),
+                            child: Text(
+                              isThought ? 'New Thought' : 'New Entry',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppDimensions.md),
+                    Material(
+                      color: colors.surfaceElevated,
+                      borderRadius: BorderRadius.circular(
+                        AppDimensions.radiusLg,
+                      ),
+                      child: TabBar(
+                        controller: _tabs,
+                        labelColor: colors.textPrimary,
+                        unselectedLabelColor: colors.textSecondary,
+                        labelStyle: text.labelLarge,
+                        indicatorSize: TabBarIndicatorSize.tab,
+                        indicatorPadding: const EdgeInsets.all(
+                          AppDimensions.xs,
+                        ),
+                        dividerColor: Colors.transparent,
+                        indicator: BoxDecoration(
+                          color: colors.surface,
+                          borderRadius: BorderRadius.circular(
+                            AppDimensions.radiusMd,
+                          ),
+                        ),
+                        tabs: [
+                          Tab(
+                            height: tabHeight,
+                            child: const Text(
+                              'Thought Journal',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          Tab(
+                            height: tabHeight,
+                            child: const Text(
+                              'Daily Journal',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  if (isThoughtTab)
-                    AppCircleIconButton(
-                      icon: Icons.bolt_rounded,
-                      size: 42,
-                      backgroundColor: colors.primary,
-                      iconColor: AppColors.textPrimaryLight,
-                      tooltip: 'Quick Capture',
-                      onTap: () => context.push('/journal/quick'),
-                    ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppDimensions.xl),
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: colors.surfaceVariant,
-                  borderRadius:
-                      BorderRadius.circular(AppDimensions.radiusPill),
-                  border: Border.all(color: colors.border),
-                ),
-                child: TabBar(
-                  controller: _tabController,
-                  indicatorSize: TabBarIndicatorSize.tab,
-                  dividerColor: Colors.transparent,
-                  indicator: BoxDecoration(
-                    color: colors.primary,
-                    borderRadius:
-                        BorderRadius.circular(AppDimensions.radiusPill),
-                  ),
-                  labelColor: AppColors.textPrimaryLight,
-                  unselectedLabelColor: colors.textSecondary,
-                  labelStyle: theme.textTheme.labelLarge,
-                  tabs: const [
-                    Tab(text: 'Thought Journal'),
-                    Tab(text: 'Daily Journal'),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: AppDimensions.sm),
             Expanded(
               child: TabBarView(
-                controller: _tabController,
-                children: const [
-                  _ThoughtJournalTab(),
-                  _DailyJournalTab(),
-                ],
+                controller: _tabs,
+                children: const [_ThoughtJournalTab(), _DailyJournalTab()],
               ),
             ),
           ],
@@ -170,166 +176,142 @@ class _ThoughtJournalTab extends ConsumerWidget {
     final thoughts = ref.watch(filteredThoughtsProvider);
     final allThoughts = ref.watch(thoughtListProvider);
     final filter = ref.watch(thoughtFilterProvider);
-    final theme = Theme.of(context);
+    final actions = ref.read(thoughtFilterProvider.notifier);
     final colors = context.mindspaceColors;
-
-    TriggerCategory? topTrigger;
-    int topTriggerCount = 0;
-    if (allThoughts.isNotEmpty) {
-      final counts = <TriggerCategory, int>{};
-      for (final t in allThoughts) {
-        counts.update(t.trigger, (v) => v + 1, ifAbsent: () => 1);
-      }
-      for (final entry in counts.entries) {
-        if (entry.value > topTriggerCount) {
-          topTrigger = entry.key;
-          topTriggerCount = entry.value;
-        }
-      }
+    final counts = <TriggerCategory, int>{};
+    for (final entry in allThoughts) {
+      counts.update(entry.trigger, (count) => count + 1, ifAbsent: () => 1);
+    }
+    MapEntry<TriggerCategory, int>? top;
+    for (final count in counts.entries) {
+      if (top == null || count.value > top.value) top = count;
     }
 
-    final hasFilters = filter.query.isNotEmpty ||
-        filter.trigger != null ||
-        filter.emotion != null ||
-        filter.onlyReframed;
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppDimensions.xl,
-            AppDimensions.sm,
-            AppDimensions.xl,
-            AppDimensions.sm,
-          ),
-          child: AppSearchBar(
-            hintText: 'Search thoughts, triggers, or reframes...',
-            onChanged: (v) =>
-                ref.read(thoughtFilterProvider.notifier).setQuery(v),
-            hasFilterActive: hasFilters,
-            onClear: () => ref.read(thoughtFilterProvider.notifier).reset(),
-          ),
-        ),
-        SizedBox(
-          height: 44,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding:
-                const EdgeInsets.symmetric(horizontal: AppDimensions.xl),
-            children: [
-              FilterChip(
-                label: const Text('Reframed'),
-                selected: filter.onlyReframed,
-                onSelected: (v) => ref
-                    .read(thoughtFilterProvider.notifier)
-                    .setOnlyReframed(v),
-              ),
-              const SizedBox(width: AppDimensions.sm),
-              ...TriggerCategory.values.map((t) {
-                final selected = filter.trigger == t;
-                return Padding(
-                  padding: const EdgeInsets.only(right: AppDimensions.sm),
-                  child: FilterChip(
-                    label: Text(t.label),
-                    selected: selected,
-                    onSelected: (val) => ref
-                        .read(thoughtFilterProvider.notifier)
-                        .setTrigger(val ? t : null),
-                  ),
-                );
-              }),
-              ...ThoughtEmotion.values.map((e) {
-                final selected = filter.emotion == e;
-                return Padding(
-                  padding: const EdgeInsets.only(right: AppDimensions.sm),
-                  child: FilterChip(
-                    label: Text(e.label),
-                    selected: selected,
-                    onSelected: (val) => ref
-                        .read(thoughtFilterProvider.notifier)
-                        .setEmotion(val ? e : null),
-                  ),
-                );
-              }),
-            ],
-          ),
-        ),
-        if (topTrigger != null && allThoughts.length >= 2)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppDimensions.xl,
-              AppDimensions.sm,
-              AppDimensions.xl,
-              0,
+    return CustomScrollView(
+      key: const PageStorageKey('thought-journal-list'),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppDimensions.xl),
+            child: AppSearchBar(
+              hintText: 'Search thoughts',
+              query: filter.query,
+              onChanged: actions.setQuery,
+              hasFilterActive:
+                  filter.trigger != null ||
+                  filter.emotion != null ||
+                  filter.onlyReframed,
+              onClear: actions.reset,
             ),
-            child: AppCard(
-              variant: AppCardVariant.inner,
-              radius: AppDimensions.radiusMd,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppDimensions.md,
-                vertical: AppDimensions.sm,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    topTrigger.icon,
-                    size: 16,
-                    color: colors.primary,
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.xl,
+              vertical: AppDimensions.sm,
+            ),
+            child: Wrap(
+              spacing: AppDimensions.sm,
+              children: [
+                FilterChip(
+                  label: const Text('Reframed'),
+                  selected: filter.onlyReframed,
+                  onSelected: actions.setOnlyReframed,
+                ),
+                for (final trigger in TriggerCategory.values)
+                  FilterChip(
+                    label: Text(trigger.label),
+                    selected: filter.trigger == trigger,
+                    onSelected: (selected) =>
+                        actions.setTrigger(selected ? trigger : null),
                   ),
-                  const SizedBox(width: AppDimensions.sm),
-                  Expanded(
-                    child: Text(
-                      'Most frequent trigger: ${topTrigger.label} ($topTriggerCount)',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w600,
+                for (final emotion in ThoughtEmotion.values)
+                  FilterChip(
+                    label: Text(emotion.label),
+                    selected: filter.emotion == emotion,
+                    onSelected: (selected) =>
+                        actions.setEmotion(selected ? emotion : null),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (top != null && allThoughts.length >= 2)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppDimensions.xl,
+                0,
+                AppDimensions.xl,
+                AppDimensions.md,
+              ),
+              child: AppCard(
+                variant: AppCardVariant.inner,
+                padding: const EdgeInsets.all(AppDimensions.md),
+                child: Row(
+                  children: [
+                    Icon(
+                      top.key.icon,
+                      color: colors.primary,
+                      size: AppDimensions.iconSm,
+                    ),
+                    const SizedBox(width: AppDimensions.sm),
+                    Expanded(
+                      child: Text(
+                        'Most frequent trigger: ${top.key.label} (${top.value})',
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        Expanded(
-          child: thoughts.isEmpty
-              ? EmptyState(
-                  icon: Icons.psychology_outlined,
-                  title: allThoughts.isEmpty
-                      ? 'Your thought space is clear'
-                      : 'No matching thoughts',
-                  subtitle: allThoughts.isEmpty
-                      ? 'Capture an anxious or recurring thought to explore it gently and find balance.'
-                      : 'Try adjusting your search or filter chips.',
-                  actionLabel:
-                      allThoughts.isEmpty ? 'Quick Capture' : 'Reset Filters',
-                  onAction: () {
-                    if (allThoughts.isEmpty) {
-                      context.push('/journal/quick');
-                    } else {
-                      ref.read(thoughtFilterProvider.notifier).reset();
-                    }
-                  },
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppDimensions.xl,
-                    AppDimensions.md,
-                    AppDimensions.xl,
-                    160,
+        if (thoughts.isEmpty)
+          SliverToBoxAdapter(
+            child: EmptyState(
+              icon: Icons.psychology_outlined,
+              title: allThoughts.isEmpty
+                  ? 'Your thought space is clear'
+                  : 'No matching thoughts',
+              subtitle: allThoughts.isEmpty
+                  ? 'Capture a thought you would like to reflect on.'
+                  : 'Try a different search or remove a filter.',
+              actionLabel: allThoughts.isEmpty
+                  ? 'Quick Capture'
+                  : 'Reset Filters',
+              onAction: allThoughts.isEmpty
+                  ? () => context.push('/journal/quick')
+                  : actions.reset,
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppDimensions.xl,
+              0,
+              AppDimensions.xl,
+              AppDimensions.xxl,
+            ),
+            sliver: SliverList.builder(
+              itemCount: thoughts.length,
+              itemBuilder: (context, index) {
+                final entry = thoughts[index];
+                return _DatedEntry(
+                  date: entry.createdAt,
+                  previousDate: index == 0
+                      ? null
+                      : thoughts[index - 1].createdAt,
+                  child: ThoughtCard(
+                    entry: entry,
+                    onTap: () => context.push('/journal/thought/${entry.id}'),
                   ),
-                  itemCount: thoughts.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: AppDimensions.md),
-                  itemBuilder: (context, index) {
-                    final entry = thoughts[index];
-                    return ThoughtCard(
-                      entry: entry,
-                      onTap: () =>
-                          context.push('/journal/thought/${entry.id}'),
-                    );
-                  },
-                ),
-        ),
+                );
+              },
+            ),
+          ),
       ],
     );
   }
@@ -341,107 +323,130 @@ class _DailyJournalTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final entries = ref.watch(filteredJournalEntriesProvider);
-    final allEntries = ref.watch(journalListProvider);
+    final hasEntries = ref.watch(
+      journalListProvider.select((items) => items.isNotEmpty),
+    );
     final query = ref.watch(journalSearchQueryProvider);
-    final theme = Theme.of(context);
-    final colors = context.mindspaceColors;
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppDimensions.xl,
-            AppDimensions.sm,
-            AppDimensions.xl,
-            AppDimensions.sm,
-          ),
-          child: AppSearchBar(
-            hintText: 'Search daily journals...',
-            onChanged: (v) =>
-                ref.read(journalSearchQueryProvider.notifier).state = v,
-            hasFilterActive: query.isNotEmpty,
-            onClear: () =>
-                ref.read(journalSearchQueryProvider.notifier).state = '',
+    final text = Theme.of(context).textTheme;
+    return CustomScrollView(
+      key: const PageStorageKey('daily-journal-list'),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppDimensions.xl,
+              0,
+              AppDimensions.xl,
+              AppDimensions.md,
+            ),
+            child: AppSearchBar(
+              hintText: 'Search daily journals',
+              query: query,
+              onChanged: (value) =>
+                  ref.read(journalSearchQueryProvider.notifier).state = value,
+              onClear: () =>
+                  ref.read(journalSearchQueryProvider.notifier).state = '',
+            ),
           ),
         ),
-        Expanded(
-          child: entries.isEmpty
-              ? EmptyState(
-                  icon: Icons.menu_book_rounded,
-                  title: allEntries.isEmpty
-                      ? 'Start your daily journal'
-                      : 'No matching entries',
-                  subtitle: allEntries.isEmpty
-                      ? 'Reflect on what went well, what you are grateful for, and what is on your mind.'
-                      : 'Try a different search term.',
-                  actionLabel: allEntries.isEmpty ? 'Write Today' : null,
-                  onAction: allEntries.isEmpty
-                      ? () => context.push('/journal/daily/new')
-                      : null,
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppDimensions.xl,
-                    AppDimensions.md,
-                    AppDimensions.xl,
-                    160,
-                  ),
-                  itemCount: entries.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: AppDimensions.md),
-                  itemBuilder: (context, index) {
-                    final entry = entries[index];
-                    return AppCard(
-                      onTap: () =>
-                          context.push('/journal/daily/${entry.id}'),
-                      padding: const EdgeInsets.all(AppDimensions.lg),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.primarySoft,
-                              borderRadius: BorderRadius.circular(
-                                AppDimensions.radiusPill,
-                              ),
-                            ),
-                            child: Text(
-                              AppDateUtils.formatFullDate(entry.createdAt),
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: colors.textPrimary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
+        if (entries.isEmpty)
+          SliverToBoxAdapter(
+            child: EmptyState(
+              icon: Icons.menu_book_outlined,
+              title: hasEntries
+                  ? 'No matching entries'
+                  : 'Start your daily journal',
+              subtitle: hasEntries
+                  ? 'Try a different search term.'
+                  : 'Write about whatever is on your mind today.',
+              actionLabel: hasEntries ? null : 'Write Today',
+              onAction: hasEntries
+                  ? null
+                  : () => context.push('/journal/daily/new'),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppDimensions.xl,
+              0,
+              AppDimensions.xl,
+              AppDimensions.xxl,
+            ),
+            sliver: SliverList.builder(
+              itemCount: entries.length,
+              itemBuilder: (context, index) {
+                final entry = entries[index];
+                return _DatedEntry(
+                  date: entry.createdAt,
+                  previousDate: index == 0
+                      ? null
+                      : entries[index - 1].createdAt,
+                  child: AppCard(
+                    onTap: () => context.push('/journal/daily/${entry.id}'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          entry.content,
+                          style: text.bodyLarge,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (entry.gratitude != null) ...[
                           const SizedBox(height: AppDimensions.sm),
                           Text(
-                            entry.content,
-                            style: theme.textTheme.bodyMedium,
-                            maxLines: 3,
+                            'Grateful for: ${entry.gratitude}',
+                            style: text.bodySmall,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          if (entry.gratitude != null) ...[
-                            const SizedBox(height: AppDimensions.sm),
-                            Text(
-                              'Grateful for: ${entry.gratitude}',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.textSecondary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
                         ],
-                      ),
-                    );
-                  },
-                ),
-        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
       ],
+    );
+  }
+}
+
+class _DatedEntry extends StatelessWidget {
+  const _DatedEntry({
+    required this.date,
+    required this.previousDate,
+    required this.child,
+  });
+
+  final DateTime date;
+  final DateTime? previousDate;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppDimensions.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!DateUtils.isSameDay(date, previousDate)) ...[
+            Semantics(
+              header: true,
+              child: Text(
+                AppDateUtils.formatShortDate(date),
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: context.mindspaceColors.primary),
+              ),
+            ),
+            const SizedBox(height: AppDimensions.sm),
+          ],
+          child,
+        ],
+      ),
     );
   }
 }

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/widgets/app_app_bar.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_content.dart';
 import '../../providers/notification_settings_provider.dart';
 
 /// Optional reminder settings screen (all reminders off by default).
@@ -22,7 +24,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: const MindspaceAppBar(title: 'Reminders'),
-        body: SafeArea(
+        body: AppContent(
           child: ListView(
             padding: const EdgeInsets.all(AppDimensions.xl),
             children: [
@@ -57,9 +59,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                       ),
                       if (r.enabled)
                         ListTile(
-                          dense: true,
-                          leading:
-                              const Icon(Icons.schedule_rounded, size: 20),
+                          leading: const Icon(Icons.schedule_rounded, size: 20),
                           title: const Text('Reminder time'),
                           trailing: Text(
                             r.timeOfDay.format(context),
@@ -70,7 +70,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                               context: context,
                               initialTime: r.timeOfDay,
                             );
-                            if (picked != null) {
+                            if (picked != null && context.mounted) {
                               await ref
                                   .read(notificationSettingsProvider.notifier)
                                   .setTime(r.id, picked);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/theme/app_dimensions.dart';
@@ -51,7 +52,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _finishOnboarding();
     } else {
       _pageController.nextPage(
-        duration: const Duration(milliseconds: 350),
+        duration: AppDimensions.transition(context),
         curve: Curves.easeOutCubic,
       );
     }
@@ -60,8 +61,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = context.mindspaceColors;
-    final activeAccent =
-        onboardingPages[_currentPage].accentColorBuilder(colors);
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final activeAccent = onboardingPages[_currentPage].accentColorBuilder(
+      colors,
+    );
 
     return Scaffold(
       body: Container(
@@ -70,34 +73,33 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: Column(
             children: [
               // Top Skip bar
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.sm,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    AnimatedOpacity(
-                      opacity: _isLastPage ? 0.0 : 1.0,
-                      duration: const Duration(milliseconds: 200),
-                      child: IgnorePointer(
-                        ignoring: _isLastPage,
-                        child: TextButton(
-                          onPressed: _finishOnboarding,
-                          child: Text(
-                            'Skip',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelLarge
-                                ?.copyWith(color: colors.textSecondary),
+              if (!_isLastPage && !keyboardOpen)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.sm,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      AnimatedOpacity(
+                        opacity: _isLastPage ? 0.0 : 1.0,
+                        duration: AppDimensions.transition(context),
+                        child: IgnorePointer(
+                          ignoring: _isLastPage,
+                          child: TextButton(
+                            onPressed: _finishOnboarding,
+                            child: Text(
+                              'Skip',
+                              style: Theme.of(context).textTheme.labelLarge
+                                  ?.copyWith(color: colors.textSecondary),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
 
               // Swipeable pages
               Expanded(
@@ -141,7 +143,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 250),
+                      duration: AppDimensions.transition(context),
                       child: AppButton(
                         key: ValueKey(_isLastPage),
                         label: _isLastPage ? 'Get Started' : 'Next',
@@ -179,7 +181,7 @@ class _PageDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
+      duration: AppDimensions.transition(context),
       curve: Curves.easeOutCubic,
       margin: const EdgeInsets.symmetric(horizontal: 4),
       width: isActive ? 28 : 8,

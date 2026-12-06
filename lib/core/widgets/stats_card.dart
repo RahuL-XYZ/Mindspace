@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_dimensions.dart';
 import 'app_card.dart';
 
-/// Compact metric card displaying an icon, value, and label.
 class StatsCard extends StatelessWidget {
   const StatsCard({
     super.key,
@@ -12,8 +12,9 @@ class StatsCard extends StatelessWidget {
     required this.icon,
     this.accentColor,
     this.subtitle,
+    this.compact = false,
     this.onTap,
-    this.isInner = false,
+    this.progress,
   });
 
   final String label;
@@ -21,66 +22,47 @@ class StatsCard extends StatelessWidget {
   final IconData icon;
   final Color? accentColor;
   final String? subtitle;
+  final bool compact;
   final VoidCallback? onTap;
-  final bool isInner;
+  final double? progress;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.mindspaceColors;
-    final color = accentColor ?? colors.primary;
-
     return AppCard(
       onTap: onTap,
-      variant: isInner ? AppCardVariant.inner : AppCardVariant.standard,
-      radius: AppDimensions.radiusMd,
-      padding: const EdgeInsets.all(AppDimensions.lg),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(
+              AppDimensions.md,
+              AppDimensions.sm,
+              AppDimensions.md,
+              AppDimensions.md,
+            )
+          : const EdgeInsets.all(AppDimensions.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 16, color: colors.textPrimary),
-              ),
-              const SizedBox(width: AppDimensions.sm),
-              Expanded(
-                child: Text(
-                  label,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
+          Icon(
+            icon,
+            size: compact ? AppDimensions.iconSm : AppDimensions.iconMd,
+            color: accentColor ?? colors.primary,
           ),
-          const SizedBox(height: AppDimensions.md),
-          Text(
-            value,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: colors.textPrimary,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          SizedBox(height: compact ? AppDimensions.xs : AppDimensions.sm),
+          Text(value, style: theme.textTheme.headlineSmall),
+          const SizedBox(height: AppDimensions.xs),
+          Text(label, style: theme.textTheme.bodySmall),
           if (subtitle != null) ...[
             const SizedBox(height: AppDimensions.xs),
-            Text(
-              subtitle!,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: colors.textSecondary,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            Text(subtitle!, style: theme.textTheme.labelSmall),
+          ],
+          if (progress != null) ...[
+            const SizedBox(height: AppDimensions.sm),
+            LinearProgressIndicator(
+              value: progress,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusXs),
+              minHeight: AppDimensions.xs,
+              semanticsLabel: 'Habits completed',
             ),
           ],
         ],

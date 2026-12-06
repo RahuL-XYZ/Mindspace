@@ -175,13 +175,6 @@ class NotificationService {
     }
   }
 
-  /// Re-syncs all persisted reminders on app launch.
-  Future<void> syncAllReminders(List<ReminderPreference> reminders) async {
-    for (final item in reminders) {
-      await syncReminder(item);
-    }
-  }
-
   /// Displays an immediate notification (used for foreground FCM messages & test checks).
   Future<void> showNotification({
     required int id,

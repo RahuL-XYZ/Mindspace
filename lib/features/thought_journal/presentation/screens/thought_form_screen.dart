@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
+
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_app_bar.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../data/models/thought_entry.dart';
 import '../../providers/thought_provider.dart';
@@ -150,7 +151,19 @@ class _ThoughtFormScreenState extends ConsumerState<ThoughtFormScreen> {
       updatedAt: now,
     );
 
-    await ref.read(thoughtListProvider.notifier).saveThought(entry);
+    try {
+      await ref.read(thoughtListProvider.notifier).saveThought(entry);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save your thought. Try again.'),
+          ),
+        );
+      }
+      return;
+    }
     if (mounted) {
       context.pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -170,197 +183,200 @@ class _ThoughtFormScreenState extends ConsumerState<ThoughtFormScreen> {
     final colors = context.mindspaceColors;
     final isEditing = _existing != null;
 
-    return Container(
-      decoration: AppDecorations.screenBackdrop(colors),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: MindspaceAppBar(
-          title: isEditing
-              ? 'Edit Thought'
-              : widget.isQuickCapture
-                  ? 'Quick Thought Capture'
-                  : 'Record a Thought',
-          actions: [
-            TextButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Save'),
-            ),
-          ],
-        ),
-        body: SafeArea(
-          child: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          children: [
-            CustomTextField(
-              controller: _titleController,
-              label: 'Thought Title',
-              hint: 'e.g., Worried about upcoming presentation',
-              validator: (v) =>
-                  AppValidators.requiredField(v, label: 'Thought title'),
-              textInputAction: TextInputAction.next,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            CustomTextField(
-              controller: _thoughtController,
-              label: 'What is on your mind?',
-              hint: 'Write the thought as it showed up — no need to filter it.',
-              minLines: 3,
-              maxLines: 6,
-              validator: (v) =>
-                  AppValidators.requiredField(v, label: 'Thought description'),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            InkWell(
-              onTap: _pickDateTime,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-              child: InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: 'Date & Time',
-                  prefixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+    return Scaffold(
+      appBar: MindspaceAppBar(
+        title: isEditing
+            ? 'Edit Thought'
+            : widget.isQuickCapture
+            ? 'Quick Thought Capture'
+            : 'Record a Thought',
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Save'),
+          ),
+        ],
+      ),
+      body: AppContent(
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CustomTextField(
+                  controller: _titleController,
+                  label: 'Thought Title',
+                  hint: 'e.g., Worried about upcoming presentation',
+                  validator: (v) =>
+                      AppValidators.requiredField(v, label: 'Thought title'),
+                  textInputAction: TextInputAction.next,
                 ),
-                child: Text(AppDateUtils.formatDateTime(_entryDateTime)),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            Text('Trigger Category', style: theme.textTheme.labelLarge),
-            const SizedBox(height: AppSpacing.sm),
-            TriggerSelector(
-              selected: _trigger,
-              onSelected: (t) => setState(() => _trigger = t),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            Text('Primary Emotion', style: theme.textTheme.labelLarge),
-            const SizedBox(height: AppSpacing.sm),
-            EmotionSelector(
-              selected: _emotion,
-              onSelected: (e) => setState(() => _emotion = e),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            IntensitySlider(
-              label: 'Emotional Intensity',
-              value: _intensityBefore,
-              onChanged: (v) => setState(() => _intensityBefore = v),
-            ),
-            const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.lg),
+                CustomTextField(
+                  controller: _thoughtController,
+                  label: 'What is on your mind?',
+                  hint: 'Write the thought as it showed up — no need to filter it.',
+                  minLines: 3,
+                  maxLines: 6,
+                  validator: (v) => AppValidators.requiredField(
+                    v,
+                    label: 'Thought description',
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                InkWell(
+                  onTap: _pickDateTime,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  child: InputDecorator(
+                    decoration: const InputDecoration(
+                      labelText: 'Date & Time',
+                      prefixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+                    ),
+                    child: Text(AppDateUtils.formatDateTime(_entryDateTime)),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                Text('Trigger', style: theme.textTheme.titleMedium),
+                const SizedBox(height: AppSpacing.sm),
+                TriggerSelector(
+                  selected: _trigger,
+                  onSelected: (t) => setState(() => _trigger = t),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                Text('Primary emotion', style: theme.textTheme.titleMedium),
+                const SizedBox(height: AppSpacing.sm),
+                EmotionSelector(
+                  selected: _emotion,
+                  onSelected: (e) => setState(() => _emotion = e),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                IntensitySlider(
+                  label: 'Emotional Intensity',
+                  value: _intensityBefore,
+                  onChanged: (v) => setState(() => _intensityBefore = v),
+                ),
+                const SizedBox(height: AppSpacing.lg),
 
-            // Optional Reframe & Reflection Section
-            Card(
-              child: ExpansionTile(
-                initiallyExpanded: _showReframeSection,
-                onExpansionChanged: (v) =>
-                    setState(() => _showReframeSection = v),
-                title: Text(
-                  'Reflect & Reframe (Optional)',
-                  style: theme.textTheme.titleMedium,
-                ),
-                subtitle: Text(
-                  'Explore evidence and find a balanced perspective',
-                  style: theme.textTheme.bodySmall,
-                ),
-                childrenPadding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                children: [
-                  const SizedBox(height: AppSpacing.sm),
-                  CustomTextField(
-                    controller: _fearedOutcomeController,
-                    label: 'What am I afraid might happen?',
-                    hint: 'Name the worst-case scenario...',
-                    minLines: 2,
-                    maxLines: 4,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  CustomTextField(
-                    controller: _supportingController,
-                    label: 'What evidence supports this thought?',
-                    hint: 'Facts or past experiences...',
-                    minLines: 2,
-                    maxLines: 4,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  CustomTextField(
-                    controller: _opposingController,
-                    label: 'Is there evidence against this thought?',
-                    hint: 'Times things went differently or facts that challenge it...',
-                    minLines: 2,
-                    maxLines: 4,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  CustomTextField(
-                    controller: _friendAdviceController,
-                    label: 'What would I tell a friend in the same situation?',
-                    hint: 'Speak with kindness and realism...',
-                    minLines: 2,
-                    maxLines: 4,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  CustomTextField(
-                    controller: _balancedThoughtController,
-                    label: 'A more balanced alternative thought',
-                    hint: 'A grounded, compassionate perspective...',
-                    minLines: 2,
-                    maxLines: 4,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
+                // Optional Reframe & Reflection Section
+                Card(
+                  child: ExpansionTile(
+                    initiallyExpanded: _showReframeSection,
+                    onExpansionChanged: (v) =>
+                        setState(() => _showReframeSection = v),
                     title: Text(
-                      'Record intensity after reflection',
-                      style: theme.textTheme.labelLarge,
+                      'Reflect & reframe',
+                      style: theme.textTheme.titleMedium,
                     ),
-                    value: _trackIntensityAfter,
-                    onChanged: (v) =>
-                        setState(() => _trackIntensityAfter = v),
-                  ),
-                  if (_trackIntensityAfter)
-                    IntensitySlider(
-                      label: 'Emotional Intensity After Reflection',
-                      value: _intensityAfter,
-                      onChanged: (v) => setState(() => _intensityAfter = v),
+                    subtitle: Text(
+                      'Explore evidence and find a balanced perspective',
+                      style: theme.textTheme.bodySmall,
                     ),
-                  const SizedBox(height: AppSpacing.md),
-                  CustomTextField(
-                    controller: _notesController,
-                    label: 'Additional Notes',
-                    hint: 'Anything else to remember...',
-                    minLines: 2,
-                    maxLines: 4,
+                    childrenPadding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      0,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                    ),
+                    children: [
+                      const SizedBox(height: AppSpacing.sm),
+                      CustomTextField(
+                        controller: _fearedOutcomeController,
+                        label: 'What am I afraid might happen?',
+                        hint: 'Name the worst-case scenario...',
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      CustomTextField(
+                        controller: _supportingController,
+                        label: 'What evidence supports this thought?',
+                        hint: 'Facts or past experiences...',
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      CustomTextField(
+                        controller: _opposingController,
+                        label: 'Is there evidence against this thought?',
+                        hint: 'Times things went differently or facts that challenge it...',
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      CustomTextField(
+                        controller: _friendAdviceController,
+                        label:
+                            'What would I tell a friend in the same situation?',
+                        hint: 'Speak with kindness and realism...',
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      CustomTextField(
+                        controller: _balancedThoughtController,
+                        label: 'A more balanced alternative thought',
+                        hint: 'A grounded, compassionate perspective...',
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          'Record intensity after reflection',
+                          style: theme.textTheme.labelLarge,
+                        ),
+                        value: _trackIntensityAfter,
+                        onChanged: (v) =>
+                            setState(() => _trackIntensityAfter = v),
+                      ),
+                      if (_trackIntensityAfter)
+                        IntensitySlider(
+                          label: 'Emotional Intensity After Reflection',
+                          value: _intensityAfter,
+                          onChanged: (v) => setState(() => _intensityAfter = v),
+                        ),
+                      const SizedBox(height: AppSpacing.md),
+                      CustomTextField(
+                        controller: _notesController,
+                        label: 'Additional Notes',
+                        hint: 'Anything else to remember...',
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+                AppButton(
+                  label: isEditing ? 'Update Thought' : 'Save Thought',
+                  isLoading: _saving,
+                  loadingLabel: 'Saving...',
+                  onPressed: _save,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'You can always return later to add or update your reflection.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+              ],
             ),
-            const SizedBox(height: AppSpacing.xxl),
-            AppButton(
-              label: isEditing ? 'Update Thought' : 'Save Thought',
-              isLoading: _saving,
-              loadingLabel: 'Saving...',
-              onPressed: _save,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'You can always return later to add or update your reflection.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.textSecondary,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpacing.xxl),
-          ],
+          ),
         ),
       ),
-    ),
-    ),
     );
   }
 }

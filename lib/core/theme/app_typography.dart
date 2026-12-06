@@ -1,87 +1,46 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-/// Typography scale built with Plus Jakarta Sans matching the reference hierarchy.
 abstract final class AppTypography {
-  static TextTheme buildTextTheme(Color primaryColor, Color secondaryColor) {
-    final base = GoogleFonts.plusJakartaSansTextTheme();
-    return base.copyWith(
-      displaySmall: base.displaySmall?.copyWith(
-        fontSize: 30,
-        fontWeight: FontWeight.w400,
-        letterSpacing: -0.6,
-        height: 1.18,
-        color: primaryColor,
-      ),
-      headlineLarge: base.headlineLarge?.copyWith(
-        fontSize: 28,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.5,
-        height: 1.2,
-        color: primaryColor,
-      ),
-      headlineMedium: base.headlineMedium?.copyWith(
-        fontSize: 22,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.35,
-        height: 1.25,
-        color: primaryColor,
-      ),
-      headlineSmall: base.headlineSmall?.copyWith(
-        fontSize: 19,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.2,
-        color: primaryColor,
-      ),
-      titleLarge: base.titleLarge?.copyWith(
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.2,
-        color: primaryColor,
-      ),
-      titleMedium: base.titleMedium?.copyWith(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        color: primaryColor,
-      ),
-      titleSmall: base.titleSmall?.copyWith(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: primaryColor,
-      ),
-      bodyLarge: base.bodyLarge?.copyWith(
-        fontSize: 15,
-        fontWeight: FontWeight.w400,
-        height: 1.5,
-        color: primaryColor,
-      ),
-      bodyMedium: base.bodyMedium?.copyWith(
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
-        height: 1.45,
-        color: primaryColor,
-      ),
-      bodySmall: base.bodySmall?.copyWith(
-        fontSize: 12,
-        fontWeight: FontWeight.w400,
-        height: 1.4,
-        color: secondaryColor,
-      ),
-      labelLarge: base.labelLarge?.copyWith(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: primaryColor,
-      ),
-      labelMedium: base.labelMedium?.copyWith(
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        color: secondaryColor,
-      ),
-      labelSmall: base.labelSmall?.copyWith(
-        fontSize: 11,
-        fontWeight: FontWeight.w500,
-        color: secondaryColor,
-      ),
+  static const fontFamily = 'Manrope';
+  static const fontFallback = ['Roboto', 'Arial'];
+
+  static TextTheme buildTextTheme(Color primary, Color secondary) {
+    TextStyle style(
+      double size,
+      FontWeight weight, {
+      bool muted = false,
+      double height = 1.35,
+    }) {
+      return TextStyle(
+        fontFamily: fontFamily,
+        fontFamilyFallback: fontFallback,
+        fontSize: size,
+        fontWeight: weight,
+        fontVariations: [FontVariation.weight(weight.value.toDouble())],
+        height: height,
+        color: muted ? secondary : primary,
+      );
+    }
+
+    const regular = FontWeight.w400;
+    const medium = FontWeight.w500;
+    const semibold = FontWeight.w600;
+    return TextTheme(
+      displayLarge: style(32, semibold, height: 1.18),
+      displayMedium: style(31, semibold, height: 1.18),
+      displaySmall: style(30, semibold, height: 1.18),
+      headlineLarge: style(28, semibold, height: 1.22),
+      headlineMedium: style(26, semibold, height: 1.24),
+      headlineSmall: style(20, semibold),
+      titleLarge: style(18, semibold),
+      titleMedium: style(16, semibold),
+      titleSmall: style(14, semibold),
+      bodyLarge: style(16, regular, height: 1.55),
+      bodyMedium: style(14, regular, height: 1.48),
+      bodySmall: style(13, regular, muted: true),
+      labelLarge: style(14, semibold),
+      labelMedium: style(13, medium, muted: true),
+      labelSmall: style(12, medium, muted: true),
     );
   }
 }

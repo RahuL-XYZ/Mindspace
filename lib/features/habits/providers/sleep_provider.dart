@@ -63,14 +63,3 @@ class SleepNotifier extends Notifier<List<SleepEntry>> {
 final sleepListProvider = NotifierProvider<SleepNotifier, List<SleepEntry>>(
   SleepNotifier.new,
 );
-
-/// Most recent sleep entry for today (or latest logged).
-final latestSleepEntryProvider = Provider<SleepEntry?>((ref) {
-  final entries = ref.watch(sleepListProvider);
-  if (entries.isEmpty) return null;
-  final today = AppDateUtils.dateOnly(DateTime.now());
-  for (final e in entries) {
-    if (AppDateUtils.isSameDay(e.date, today)) return e;
-  }
-  return entries.first;
-});

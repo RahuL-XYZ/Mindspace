@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+
 import '../../habits/data/models/habit.dart';
 import '../../habits/data/models/habit_completion.dart';
 import '../../habits/data/models/sleep_entry.dart';
@@ -21,26 +22,43 @@ class FirestoreSyncService {
     required this.journalRepository,
     required this.habitRepository,
     required this.sleepRepository,
-  });
+    FirebaseApp? app,
+  }) : _app = app;
 
   final MoodRepository moodRepository;
   final ThoughtRepository thoughtRepository;
   final JournalRepository journalRepository;
   final HabitRepository habitRepository;
   final SleepRepository sleepRepository;
+  final FirebaseApp? _app;
 
-  String? get _currentUid {
+  static const _serverRead = GetOptions(source: Source.server);
+  static const _requestTimeout = Duration(seconds: 15);
+  static const _deletePageSize = 100;
+
+  String? get currentUserId {
     if (Firebase.apps.isEmpty) return null;
-    return FirebaseAuth.instance.currentUser?.uid;
+    final app = _app;
+    final auth = app == null
+        ? FirebaseAuth.instance
+        : FirebaseAuth.instanceFor(app: app);
+    return auth.currentUser?.uid;
+  }
+
+  FirebaseFirestore get _firestore {
+    final app = _app;
+    return app == null
+        ? FirebaseFirestore.instance
+        : FirebaseFirestore.instanceFor(app: app);
   }
 
   DocumentReference<Map<String, dynamic>>? _userDoc() {
-    final uid = _currentUid;
+    final uid = currentUserId;
     if (uid == null) return null;
-    return FirebaseFirestore.instance.collection('users').doc(uid);
+    return _firestore.collection('users').doc(uid);
   }
 
-  bool get isSignedIn => _userDoc() != null;
+  bool get isSignedIn => currentUserId != null;
 
   /// Performs a full two-way merge between local Hive storage and Firestore.
   Future<void> syncAll() async {
@@ -122,7 +140,7 @@ class FirestoreSyncService {
   Future<void> deleteHabit(String id) async {
     final userDoc = _userDoc();
     if (userDoc == null) return;
-    final batch = FirebaseFirestore.instance.batch();
+    final batch = _firestore.batch();
     batch.delete(userDoc.collection('habits').doc(id));
     final completions = await userDoc
         .collection('habit_completions')
@@ -134,9 +152,21 @@ class FirestoreSyncService {
     await batch.commit();
   }
 
-  Future<void> clearAllRemoteData() async {
-    final userDoc = _userDoc();
-    if (userDoc == null) return;
+  Future<void> clearAllRemoteData({required String expectedUid}) async {
+    void verifyAccount() {
+      if (currentUserId != expectedUid) {
+        throw FirebaseException(
+          plugin: 'cloud_firestore',
+          code: 'unauthenticated',
+        );
+      }
+    }
+
+    verifyAccount();
+    final firestore = _firestore;
+    final userDoc = firestore.collection('users').doc(expectedUid);
+    // Includes SDK writes queued before a restart or an earlier timed-out attempt.
+    await firestore.waitForPendingWrites().timeout(_requestTimeout);
     const collections = [
       'moods',
       'thoughts',
@@ -146,14 +176,26 @@ class FirestoreSyncService {
       'sleep',
     ];
     for (final name in collections) {
-      final snap = await userDoc.collection(name).get();
-      if (snap.docs.isEmpty) continue;
-      final batch = FirebaseFirestore.instance.batch();
-      for (final doc in snap.docs) {
-        batch.delete(doc.reference);
+      final page = userDoc.collection(name).limit(_deletePageSize);
+      while (true) {
+        verifyAccount();
+        final snapshot = await page.get(_serverRead).timeout(_requestTimeout);
+        verifyAccount();
+        if (snapshot.metadata.hasPendingWrites) {
+          throw FirebaseException(
+            plugin: 'cloud_firestore',
+            code: 'unavailable',
+          );
+        }
+        if (snapshot.docs.isEmpty) break;
+        final batch = firestore.batch();
+        for (final doc in snapshot.docs) {
+          batch.delete(doc.reference);
+        }
+        await batch.commit().timeout(_requestTimeout);
       }
-      await batch.commit();
     }
+    verifyAccount();
   }
 
   Future<void> _deleteDoc(String collection, String id) async {
@@ -162,10 +204,12 @@ class FirestoreSyncService {
     await userDoc.collection(collection).doc(id).delete();
   }
 
-  Future<void> _syncMoods(DocumentReference<Map<String, dynamic>> userDoc) async {
+  Future<void> _syncMoods(
+    DocumentReference<Map<String, dynamic>> userDoc,
+  ) async {
     final col = userDoc.collection('moods');
     final local = moodRepository.getAll();
-    final remoteSnap = await col.get();
+    final remoteSnap = await col.get(_serverRead);
     final remoteIds = <String>{};
 
     for (final doc in remoteSnap.docs) {
@@ -176,8 +220,7 @@ class FirestoreSyncService {
           MoodEntry(
             id: doc.id,
             moodIndex: (d['moodIndex'] as num?)?.toInt() ?? 2,
-            emotionIndices:
-                ((d['emotionIndices'] as List?) ?? []).cast<int>(),
+            emotionIndices: ((d['emotionIndices'] as List?) ?? []).cast<int>(),
             note: d['note'] as String?,
             intensity: (d['intensity'] as num?)?.toInt() ?? 5,
             createdAt: DateTime.fromMillisecondsSinceEpoch(
@@ -196,10 +239,11 @@ class FirestoreSyncService {
   }
 
   Future<void> _syncThoughts(
-      DocumentReference<Map<String, dynamic>> userDoc) async {
+    DocumentReference<Map<String, dynamic>> userDoc,
+  ) async {
     final col = userDoc.collection('thoughts');
     final localMap = {for (final t in thoughtRepository.getAll()) t.id: t};
-    final remoteSnap = await col.get();
+    final remoteSnap = await col.get(_serverRead);
 
     for (final doc in remoteSnap.docs) {
       final d = doc.data();
@@ -245,10 +289,11 @@ class FirestoreSyncService {
   }
 
   Future<void> _syncJournals(
-      DocumentReference<Map<String, dynamic>> userDoc) async {
+    DocumentReference<Map<String, dynamic>> userDoc,
+  ) async {
     final col = userDoc.collection('journals');
     final localMap = {for (final j in journalRepository.getAll()) j.id: j};
-    final remoteSnap = await col.get();
+    final remoteSnap = await col.get(_serverRead);
 
     for (final doc in remoteSnap.docs) {
       final d = doc.data();
@@ -289,10 +334,11 @@ class FirestoreSyncService {
   }
 
   Future<void> _syncHabits(
-      DocumentReference<Map<String, dynamic>> userDoc) async {
+    DocumentReference<Map<String, dynamic>> userDoc,
+  ) async {
     final col = userDoc.collection('habits');
     final local = habitRepository.getAllHabits();
-    final remoteSnap = await col.get();
+    final remoteSnap = await col.get(_serverRead);
     final remoteIds = <String>{};
 
     for (final doc in remoteSnap.docs) {
@@ -322,11 +368,12 @@ class FirestoreSyncService {
   }
 
   Future<void> _syncHabitCompletions(
-      DocumentReference<Map<String, dynamic>> userDoc) async {
+    DocumentReference<Map<String, dynamic>> userDoc,
+  ) async {
     final col = userDoc.collection('habit_completions');
     final local = habitRepository.getAllCompletions();
     final localMap = {for (final c in local) c.id: c};
-    final remoteSnap = await col.get();
+    final remoteSnap = await col.get(_serverRead);
     final remoteIds = <String>{};
 
     for (final doc in remoteSnap.docs) {
@@ -351,10 +398,12 @@ class FirestoreSyncService {
     }
   }
 
-  Future<void> _syncSleep(DocumentReference<Map<String, dynamic>> userDoc) async {
+  Future<void> _syncSleep(
+    DocumentReference<Map<String, dynamic>> userDoc,
+  ) async {
     final col = userDoc.collection('sleep');
     final local = sleepRepository.getAll();
-    final remoteSnap = await col.get();
+    final remoteSnap = await col.get(_serverRead);
     final remoteIds = <String>{};
 
     for (final doc in remoteSnap.docs) {
@@ -388,59 +437,59 @@ class FirestoreSyncService {
   }
 
   Map<String, dynamic> _moodToMap(MoodEntry e) => {
-        'moodIndex': e.moodIndex,
-        'emotionIndices': e.emotionIndices,
-        'note': e.note,
-        'intensity': e.intensity,
-        'createdAtMs': e.createdAt.millisecondsSinceEpoch,
-      };
+    'moodIndex': e.moodIndex,
+    'emotionIndices': e.emotionIndices,
+    'note': e.note,
+    'intensity': e.intensity,
+    'createdAtMs': e.createdAt.millisecondsSinceEpoch,
+  };
 
   Map<String, dynamic> _thoughtToMap(ThoughtEntry e) => {
-        'title': e.title,
-        'thought': e.thought,
-        'triggerIndex': e.triggerIndex,
-        'emotionIndex': e.emotionIndex,
-        'intensityBefore': e.intensityBefore,
-        'fearedOutcome': e.fearedOutcome,
-        'supportingEvidence': e.supportingEvidence,
-        'opposingEvidence': e.opposingEvidence,
-        'alternativePerspective': e.alternativePerspective,
-        'balancedThought': e.balancedThought,
-        'intensityAfter': e.intensityAfter,
-        'notes': e.notes,
-        'createdAtMs': e.createdAt.millisecondsSinceEpoch,
-        'updatedAtMs': e.updatedAt.millisecondsSinceEpoch,
-      };
+    'title': e.title,
+    'thought': e.thought,
+    'triggerIndex': e.triggerIndex,
+    'emotionIndex': e.emotionIndex,
+    'intensityBefore': e.intensityBefore,
+    'fearedOutcome': e.fearedOutcome,
+    'supportingEvidence': e.supportingEvidence,
+    'opposingEvidence': e.opposingEvidence,
+    'alternativePerspective': e.alternativePerspective,
+    'balancedThought': e.balancedThought,
+    'intensityAfter': e.intensityAfter,
+    'notes': e.notes,
+    'createdAtMs': e.createdAt.millisecondsSinceEpoch,
+    'updatedAtMs': e.updatedAt.millisecondsSinceEpoch,
+  };
 
   Map<String, dynamic> _journalToMap(JournalEntry e) => {
-        'content': e.content,
-        'gratitude': e.gratitude,
-        'highlights': e.highlights,
-        'challenges': e.challenges,
-        'lessons': e.lessons,
-        'bothering': e.bothering,
-        'tomorrow': e.tomorrow,
-        'createdAtMs': e.createdAt.millisecondsSinceEpoch,
-        'updatedAtMs': e.updatedAt.millisecondsSinceEpoch,
-      };
+    'content': e.content,
+    'gratitude': e.gratitude,
+    'highlights': e.highlights,
+    'challenges': e.challenges,
+    'lessons': e.lessons,
+    'bothering': e.bothering,
+    'tomorrow': e.tomorrow,
+    'createdAtMs': e.createdAt.millisecondsSinceEpoch,
+    'updatedAtMs': e.updatedAt.millisecondsSinceEpoch,
+  };
 
   Map<String, dynamic> _habitToMap(Habit h) => {
-        'name': h.name,
-        'isActive': h.isActive,
-        'createdAtMs': h.createdAt.millisecondsSinceEpoch,
-      };
+    'name': h.name,
+    'isActive': h.isActive,
+    'createdAtMs': h.createdAt.millisecondsSinceEpoch,
+  };
 
   Map<String, dynamic> _completionToMap(HabitCompletion c) => {
-        'habitId': c.habitId,
-        'dateMs': c.date.millisecondsSinceEpoch,
-        'isCompleted': c.isCompleted,
-      };
+    'habitId': c.habitId,
+    'dateMs': c.date.millisecondsSinceEpoch,
+    'isCompleted': c.isCompleted,
+  };
 
   Map<String, dynamic> _sleepToMap(SleepEntry s) => {
-        'sleepTimeMs': s.sleepTime.millisecondsSinceEpoch,
-        'wakeTimeMs': s.wakeTime.millisecondsSinceEpoch,
-        'duration': s.duration,
-        'quality': s.quality,
-        'dateMs': s.date.millisecondsSinceEpoch,
-      };
+    'sleepTimeMs': s.sleepTime.millisecondsSinceEpoch,
+    'wakeTimeMs': s.wakeTime.millisecondsSinceEpoch,
+    'duration': s.duration,
+    'quality': s.quality,
+    'dateMs': s.date.millisecondsSinceEpoch,
+  };
 }

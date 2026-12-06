@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../theme/app_colors.dart';
-import '../theme/app_decorations.dart';
+
+import '../theme/app_dimensions.dart';
 import 'app_bottom_navigation.dart';
 
-/// Persistent 5-tab navigation shell for Mindspace using [AppBottomNavigation].
 class BottomNavShell extends StatelessWidget {
-  const BottomNavShell({
-    super.key,
-    required this.navigationShell,
-  });
+  const BottomNavShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
@@ -20,19 +16,19 @@ class BottomNavShell extends StatelessWidget {
       label: 'Home',
     ),
     AppNavDestination(
-      icon: Icons.book_outlined,
-      selectedIcon: Icons.book_rounded,
+      icon: Icons.menu_book_outlined,
+      selectedIcon: Icons.menu_book_rounded,
       label: 'Journal',
     ),
     AppNavDestination(
-      icon: Icons.emoji_events_outlined,
-      selectedIcon: Icons.emoji_events_rounded,
+      icon: Icons.bar_chart_outlined,
+      selectedIcon: Icons.bar_chart_rounded,
       label: 'Insights',
     ),
     AppNavDestination(
-      icon: Icons.music_note_outlined,
-      selectedIcon: Icons.music_note_rounded,
-      label: 'Exercises',
+      icon: Icons.spa_outlined,
+      selectedIcon: Icons.spa_rounded,
+      label: 'Calm',
     ),
     AppNavDestination(
       icon: Icons.person_outline_rounded,
@@ -43,24 +39,29 @@ class BottomNavShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.mindspaceColors;
-    return Container(
-      decoration: AppDecorations.screenBackdrop(colors),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        extendBody: true,
-        body: navigationShell,
-        bottomNavigationBar: AppBottomNavigation(
-          currentIndex: navigationShell.currentIndex,
-          destinations: _destinations,
-          onTap: (index) {
-            navigationShell.goBranch(
-              index,
-              initialLocation: index == navigationShell.currentIndex,
-            );
-          },
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: AppDimensions.contentMaxWidth,
+          ),
+          child: SizedBox.expand(child: navigationShell),
         ),
       ),
+      bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+          ? null
+          : AppBottomNavigation(
+              currentIndex: navigationShell.currentIndex,
+              destinations: _destinations,
+              onTap: (index) {
+                FocusScope.of(context).unfocus();
+                navigationShell.goBranch(
+                  index,
+                  initialLocation: index == navigationShell.currentIndex,
+                );
+              },
+            ),
     );
   }
 }

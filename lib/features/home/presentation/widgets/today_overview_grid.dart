@@ -1,150 +1,221 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
-import '../../../../core/widgets/app_card.dart';
+import '../../../../core/utils/date_utils.dart';
+import '../../../../core/widgets/adaptive_card_grid.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/stats_card.dart';
-import '../../../habits/data/models/sleep_entry.dart';
-import '../../../mood/data/models/mood_entry.dart';
+import '../../../habits/providers/habits_provider.dart';
+import '../../../habits/providers/sleep_provider.dart';
+import '../../../mood/providers/mood_provider.dart';
+import '../../../thought_journal/providers/thought_provider.dart';
 
-/// Today's overview card with a 7-day calendar strip (matching reference Screen 3)
-/// and 2x2 inner metric cards.
-class TodayOverviewGrid extends StatelessWidget {
-  const TodayOverviewGrid({
-    super.key,
-    required this.latestMood,
-    required this.thoughtsToday,
-    required this.totalJournalsToday,
-    required this.moodCountToday,
-    this.latestSleep,
-    this.habitsDoneToday = 0,
-    this.totalActiveHabits = 0,
-  });
+class TodayOverviewGrid extends ConsumerStatefulWidget {
+  const TodayOverviewGrid({super.key});
 
-  final MoodEntry? latestMood;
-  final int thoughtsToday;
-  final int totalJournalsToday;
-  final int moodCountToday;
-  final SleepEntry? latestSleep;
-  final int habitsDoneToday;
-  final int totalActiveHabits;
+  @override
+  ConsumerState<TodayOverviewGrid> createState() => _TodayOverviewGridState();
+}
+
+class _TodayOverviewGridState extends ConsumerState<TodayOverviewGrid> {
+  DateTime? _selectedDay;
 
   @override
   Widget build(BuildContext context) {
+    final now = DateUtils.dateOnly(DateTime.now());
+    final day = _selectedDay ?? now;
+    final isToday = DateUtils.isSameDay(day, now);
+    final mood = ref
+        .watch(moodListProvider)
+        .where((entry) => DateUtils.isSameDay(entry.createdAt, day))
+        .firstOrNull;
+    final thoughts = ref
+        .watch(thoughtListProvider)
+        .where((entry) => DateUtils.isSameDay(entry.createdAt, day))
+        .length;
+    final sleeps = ref.watch(sleepListProvider);
+    final sleepForDay = sleeps
+        .where((entry) => DateUtils.isSameDay(entry.date, day))
+        .firstOrNull;
+    final sleep = sleepForDay ?? (isToday ? sleeps.firstOrNull : null);
+    final habits = ref
+        .watch(habitListProvider)
+        .where((habit) => habit.isActive);
+    final completed = ref
+        .watch(habitCompletionsProvider)
+        .where(
+          (item) => item.isCompleted && DateUtils.isSameDay(item.date, day),
+        )
+        .map((item) => item.habitId)
+        .toSet();
+    final done = habits.where((habit) => completed.contains(habit.id)).length;
+    final total = habits.length;
     final colors = context.mindspaceColors;
-    final theme = Theme.of(context);
-    final now = DateTime.now();
-    // Center a 7-day strip around today
-    final startOfWeek = now.subtract(Duration(days: now.weekday % 7));
-    const dayLetters = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-    return AppCard(
-      padding: const EdgeInsets.all(AppDimensions.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(7, (index) {
-              final day = startOfWeek.add(Duration(days: index));
-              final isToday = day.day == now.day &&
-                  day.month == now.month &&
-                  day.year == now.year;
-              return Container(
-                width: 40,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: isToday
-                    ? BoxDecoration(
-                        color: colors.primary,
-                        borderRadius:
-                            BorderRadius.circular(AppDimensions.radiusPill),
-                      )
-                    : null,
-                child: Column(
-                  children: [
-                    Text(
-                      dayLetters[index],
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: isToday
-                            ? AppColors.textPrimaryLight
-                            : colors.textSecondary,
-                        fontWeight: FontWeight.w600,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          title: isToday
+              ? "Today's Activities"
+              : AppDateUtils.formatFullDate(day),
+          actionLabel: 'Choose date',
+          showArrowIcon: false,
+          onAction: () async {
+            final date = await showDatePicker(
+              context: context,
+              initialDate: day,
+              firstDate: DateTime(2000),
+              lastDate: now,
+            );
+            if (date != null && mounted) setState(() => _selectedDay = date);
+          },
+        ),
+        _WeekStrip(
+          selected: day,
+          today: now,
+          onDateSelected: (date) => setState(() => _selectedDay = date),
+        ),
+        const SizedBox(height: AppDimensions.md),
+        AdaptiveCardGrid(
+          children: [
+            StatsCard(
+              label: isToday ? 'Current mood' : 'Latest mood that day',
+              value: mood?.mood.label ?? 'No check-in',
+              subtitle: mood == null ? null : 'Intensity ${mood.intensity}/10',
+              icon: Icons.mood_outlined,
+              onTap: () => context.push('/mood/history'),
+            ),
+            StatsCard(
+              label: isToday ? 'Thoughts today' : 'Thoughts',
+              value: '$thoughts',
+              icon: Icons.psychology_outlined,
+              onTap: () => context.go('/journal'),
+            ),
+            StatsCard(
+              label: 'Sleep',
+              value: sleep == null
+                  ? 'Log sleep'
+                  : '${sleep.duration.toStringAsFixed(1)} h',
+              subtitle: sleep != null && sleepForDay == null
+                  ? 'Last logged ${AppDateUtils.formatShortDate(sleep.date)}'
+                  : null,
+              icon: Icons.bedtime_outlined,
+              accentColor: colors.accentBlue,
+              onTap: () => context.push('/sleep'),
+            ),
+            StatsCard(
+              label: 'Habits completed',
+              value: total == 0 ? 'No active habits' : '$done of $total',
+              progress: total == 0 ? null : done / total,
+              icon: Icons.check_circle_outline_rounded,
+              accentColor: colors.success,
+              onTap: () => context.push('/habits'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _WeekStrip extends StatelessWidget {
+  const _WeekStrip({
+    required this.selected,
+    required this.today,
+    required this.onDateSelected,
+  });
+
+  final DateTime selected;
+  final DateTime today;
+  final ValueChanged<DateTime> onDateSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final start = DateTime(
+      selected.year,
+      selected.month,
+      selected.day - selected.weekday % 7,
+    );
+    final colors = context.mindspaceColors;
+    final text = Theme.of(context).textTheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 7 * AppDimensions.minTouchTarget
+            ? 7
+            : 4;
+        final cellWidth = (constraints.maxWidth / columns).floorToDouble();
+        return Wrap(
+          runSpacing: AppDimensions.xs,
+          children: [
+            for (var index = 0; index < 7; index++)
+              Builder(
+                builder: (context) {
+                  final date = DateTime(
+                    start.year,
+                    start.month,
+                    start.day + index,
+                  );
+                  final active = DateUtils.isSameDay(date, selected);
+                  final enabled = !date.isAfter(today);
+                  return SizedBox(
+                    width: cellWidth,
+                    child: Semantics(
+                      label: AppDateUtils.formatFullDate(date),
+                      selected: active,
+                      enabled: enabled,
+                      button: true,
+                      onTap: enabled ? () => onDateSelected(date) : null,
+                      child: ExcludeSemantics(
+                        child: Material(
+                          color: active
+                              ? colors.primarySoft
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(
+                            AppDimensions.radiusMd,
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(
+                              AppDimensions.radiusMd,
+                            ),
+                            onTap: enabled ? () => onDateSelected(date) : null,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: AppDimensions.sm,
+                              ),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    AppDateUtils.formatDayShort(date),
+                                    style: text.labelSmall,
+                                  ),
+                                  Text(
+                                    '${date.day}',
+                                    style: text.titleSmall?.copyWith(
+                                      color: enabled
+                                          ? colors.textPrimary
+                                          : colors.textSecondary,
+                                      fontWeight: active
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${day.day}',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: isToday
-                            ? AppColors.textPrimaryLight
-                            : colors.textPrimary,
-                        fontWeight:
-                            isToday ? FontWeight.w700 : FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-          ),
-          const SizedBox(height: AppDimensions.lg),
-          Row(
-            children: [
-              Expanded(
-                child: StatsCard(
-                  isInner: true,
-                  label: 'Current Mood',
-                  value: latestMood != null
-                      ? '${latestMood!.mood.label} (${latestMood!.intensity}/10)'
-                      : 'Not logged',
-                  icon: Icons.mood_rounded,
-                  accentColor: latestMood?.mood.color ?? colors.primary,
-                  onTap: () => context.push('/mood/history'),
-                ),
+                  );
+                },
               ),
-              const SizedBox(width: AppDimensions.md),
-              Expanded(
-                child: StatsCard(
-                  isInner: true,
-                  label: 'Thoughts Today',
-                  value: '$thoughtsToday',
-                  icon: Icons.psychology_outlined,
-                  accentColor: colors.accentCoral,
-                  onTap: () => context.go('/journal'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppDimensions.md),
-          Row(
-            children: [
-              Expanded(
-                child: StatsCard(
-                  isInner: true,
-                  label: 'Sleep',
-                  value: latestSleep != null
-                      ? '${latestSleep!.duration.toStringAsFixed(1)}h'
-                      : 'Log sleep',
-                  icon: Icons.bedtime_outlined,
-                  accentColor: colors.accentBlue,
-                  onTap: () => context.push('/sleep'),
-                ),
-              ),
-              const SizedBox(width: AppDimensions.md),
-              Expanded(
-                child: StatsCard(
-                  isInner: true,
-                  label: 'Habits',
-                  value: '$habitsDoneToday/$totalActiveHabits',
-                  icon: Icons.check_circle_outline_rounded,
-                  accentColor: colors.secondary,
-                  onTap: () => context.push('/habits'),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }

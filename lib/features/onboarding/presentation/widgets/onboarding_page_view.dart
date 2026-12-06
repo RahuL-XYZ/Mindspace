@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../data/onboarding_pages.dart';
@@ -22,31 +24,33 @@ class OnboardingPageView extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.mindspaceColors;
     final textTheme = Theme.of(context).textTheme;
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final accent = page.accentColorBuilder(colors);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
       child: Column(
         children: [
-          Expanded(
-            flex: 5,
-            child: Center(
-              child: AnimatedOpacity(
-                opacity: isActive ? 1.0 : 0.4,
-                duration: const Duration(milliseconds: 350),
-                curve: Curves.easeOut,
-                child: AnimatedSlide(
-                  offset: isActive ? Offset.zero : const Offset(0, 0.04),
-                  duration: const Duration(milliseconds: 400),
-                  curve: Curves.easeOutCubic,
-                  child: OnboardingIllustration(
-                    type: page.illustrationType,
-                    accentColor: accent,
+          if (!keyboardOpen)
+            Expanded(
+              flex: 4,
+              child: Center(
+                child: AnimatedOpacity(
+                  opacity: isActive ? 1.0 : 0.4,
+                  duration: AppDimensions.transition(context),
+                  curve: Curves.easeOut,
+                  child: AnimatedSlide(
+                    offset: isActive ? Offset.zero : const Offset(0, 0.04),
+                    duration: AppDimensions.transition(context),
+                    curve: Curves.easeOutCubic,
+                    child: OnboardingIllustration(
+                      type: page.illustrationType,
+                      accentColor: accent,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
           Expanded(
             flex: 4,
             child: SingleChildScrollView(

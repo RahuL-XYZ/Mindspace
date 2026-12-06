@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_dimensions.dart';
 
-/// Calm empty state placeholder using the warm Mindspace palette.
+/// Consistent empty and filtered states across Mindspace.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -31,14 +32,14 @@ class EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(AppDimensions.xl),
+              padding: const EdgeInsets.all(AppDimensions.md),
               decoration: BoxDecoration(
                 color: colors.primarySoft,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 icon,
-                size: 38,
+                size: AppDimensions.iconLg,
                 color: colors.primary,
               ),
             ),
@@ -58,11 +59,7 @@ class EmptyState extends StatelessWidget {
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: AppDimensions.xl),
-              FilledButton.icon(
-                onPressed: onAction,
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: Text(actionLabel!),
-              ),
+              FilledButton(onPressed: onAction, child: Text(actionLabel!)),
             ],
           ],
         ),

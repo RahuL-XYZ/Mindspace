@@ -1,28 +1,36 @@
-/// Centralized spacing, radii, and sizing tokens for Mindspace.
+import 'package:flutter/material.dart';
+
+/// Shared spacing, shape, and interaction sizes in logical pixels.
 abstract final class AppDimensions {
-  static const double xs = 4.0;
-  static const double sm = 8.0;
-  static const double md = 12.0;
-  static const double lg = 16.0;
-  static const double xl = 20.0;
-  static const double xxl = 24.0;
-  static const double xxxl = 32.0;
-  static const double huge = 48.0;
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 20;
+  static const double xxl = 24;
+  static const double xxxl = 32;
+  static const double huge = 48;
 
-  // Unified 5px corner radius across all cards, buttons, inputs, and sheets
-  static const double radiusCommon = 20.0;
-  static const double radiusXs = radiusCommon;
-  static const double radiusSm = radiusCommon;
-  static const double radiusMd = radiusCommon;
-  static const double radiusLg = radiusCommon;
-  static const double radiusXl = radiusCommon;
-  static const double radiusPill = radiusCommon;
+  static const double radiusXs = 8;
+  static const double radiusSm = 12;
+  static const double radiusMd = 14;
+  static const double radiusCommon = radiusMd;
+  static const double radiusLg = 18;
+  static const double radiusXl = 20;
+  static const double radiusPill = 24;
 
-  // Component sizing
-  static const double minTouchTarget = 48.0;
-  static const double buttonHeight = 50.0;
-  static const double iconSm = 18.0;
-  static const double iconMd = 22.0;
-  static const double iconLg = 26.0;
-  static const double navBarHeight = 68.0;
+  static const double minTouchTarget = 48;
+  static const double buttonHeight = 48;
+  static const double iconSm = 18;
+  static const double iconMd = 22;
+  static const double iconLg = 26;
+  static const double contentMaxWidth = 680;
+
+  static const pagePadding = EdgeInsets.fromLTRB(xl, lg, xl, xxl);
+  static const motion = Duration(milliseconds: 200);
+
+  static Duration transition(BuildContext context) =>
+      MediaQuery.maybeDisableAnimationsOf(context) == true
+      ? Duration.zero
+      : motion;
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_decorations.dart';
@@ -9,6 +10,7 @@ import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_app_bar.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../profile/providers/settings_provider.dart';
 import '../../../sync/providers/sync_provider.dart';
@@ -70,15 +72,19 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     if (ok && mounted) {
       // Save FCM token for this user and trigger initial two-way cloud sync.
       await ref.read(notificationServiceProvider).syncFcmTokenForCurrentUser();
-      await ref.read(syncControllerProvider.notifier).syncNow();
+      final synced = await ref.read(syncControllerProvider.notifier).syncNow();
       if (mounted) {
         context.pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              _isSignUp
-                  ? 'Account created & synced!'
-                  : 'Signed in & synced!',
+              synced
+                  ? (_isSignUp
+                        ? 'Account created and synced.'
+                        : 'Signed in and synced.')
+                  : (_isSignUp
+                        ? 'Account created. See Profile for sync status.'
+                        : 'Signed in. See Profile for sync status.'),
             ),
             behavior: SnackBarBehavior.floating,
           ),
@@ -98,8 +104,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       );
       return;
     }
-    final sent =
-        await ref.read(authControllerProvider.notifier).sendPasswordReset(email);
+    final sent = await ref
+        .read(authControllerProvider.notifier)
+        .sendPasswordReset(email);
     if (sent && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -125,23 +132,24 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         appBar: MindspaceAppBar(
           title: _isSignUp ? 'Create Account' : 'Sign In',
         ),
-        body: SafeArea(
+        body: AppContent(
           child: ListView(
-            padding: const EdgeInsets.all(AppDimensions.xl),
+            padding: AppDimensions.pagePadding,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
               Center(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
                   child: Image.asset(
                     'assets/images/app_logo_wordmark.png',
-                    height: 120,
+                    height: 74,
                     fit: BoxFit.contain,
                   ),
                 ),
               ),
               const SizedBox(height: AppDimensions.lg),
               AppCard(
-                variant: AppCardVariant.limeGradient,
+                variant: AppCardVariant.accent,
                 padding: const EdgeInsets.all(AppDimensions.lg),
                 child: Row(
                   children: [
@@ -149,8 +157,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: colors.surface.withValues(alpha: 0.8),
-                        borderRadius:
-                            BorderRadius.circular(AppDimensions.radiusCommon),
+                        borderRadius: BorderRadius.circular(
+                          AppDimensions.radiusCommon,
+                        ),
                       ),
                       child: Icon(
                         Icons.cloud_done_outlined,
@@ -193,7 +202,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         AppTextField(
                           controller: _nameController,
                           label: 'Your Name',
-                          hint: 'e.g., Rahul',
+                          hint: 'Your name',
                           prefixIcon: const Icon(Icons.person_outline_rounded),
                           textInputAction: TextInputAction.next,
                           validator: (v) =>
@@ -238,6 +247,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           hintText: 'At least 6 characters',
                           prefixIcon: const Icon(Icons.lock_outline_rounded),
                           suffixIcon: IconButton(
+                            tooltip: _obscurePassword
+                                ? 'Show password'
+                                : 'Hide password',
                             onPressed: () => setState(
                               () => _obscurePassword = !_obscurePassword,
                             ),
@@ -262,14 +274,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         Container(
                           padding: const EdgeInsets.all(AppDimensions.md),
                           decoration: BoxDecoration(
-                            color: AppColors.error.withValues(alpha: 0.12),
-                            borderRadius:
-                                BorderRadius.circular(AppDimensions.radiusSm),
+                            color: context.mindspaceColors.error.withValues(
+                              alpha: 0.12,
+                            ),
+                            borderRadius: BorderRadius.circular(
+                              AppDimensions.radiusSm,
+                            ),
                           ),
                           child: Text(
                             authState.errorMessage!,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.error,
+                              color: context.mindspaceColors.error,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -279,8 +294,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       AppButton(
                         label: _isSignUp ? 'Create Account' : 'Sign In',
                         isLoading: isBusy,
-                        loadingLabel:
-                            syncState.isSyncing ? 'Syncing...' : 'Please wait...',
+                        loadingLabel: syncState.isSyncing
+                            ? 'Syncing...'
+                            : 'Please wait...',
                         onPressed: _submit,
                       ),
                       const SizedBox(height: AppDimensions.md),

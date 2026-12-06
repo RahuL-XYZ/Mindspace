@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/utils/date_utils.dart';
 import '../../habits/data/models/sleep_entry.dart';
 import '../../habits/providers/sleep_provider.dart';
@@ -115,10 +116,12 @@ abstract final class InsightsCalculator {
     }
 
     final filteredMoods = moods.where((m) => inRange(m.createdAt)).toList();
-    final filteredThoughts =
-        thoughts.where((t) => inRange(t.createdAt)).toList();
-    final filteredJournals =
-        journals.where((j) => inRange(j.createdAt)).toList();
+    final filteredThoughts = thoughts
+        .where((t) => inRange(t.createdAt))
+        .toList();
+    final filteredJournals = journals
+        .where((j) => inRange(j.createdAt))
+        .toList();
     final filteredSleep = sleepEntries.where((s) => inRange(s.date)).toList();
 
     // Consistency: unique days with any entry divided by total days in window.
@@ -130,22 +133,24 @@ abstract final class InsightsCalculator {
     final totalDaysInWindow = start != null
         ? end.difference(start).inDays.clamp(1, 3650)
         : (activeDays.isEmpty ? 1 : 30);
-    final consistencyPercent =
-        ((activeDays.length / totalDaysInWindow) * 100).round().clamp(0, 100);
+    final consistencyPercent = ((activeDays.length / totalDaysInWindow) * 100)
+        .round()
+        .clamp(0, 100);
 
     // Intensity averages.
     final avgBefore = filteredThoughts.isEmpty
         ? null
         : filteredThoughts
-                .map((t) => t.intensityBefore)
-                .reduce((a, b) => a + b) /
-            filteredThoughts.length;
-    final withAfter =
-        filteredThoughts.where((t) => t.intensityAfter != null).toList();
+                  .map((t) => t.intensityBefore)
+                  .reduce((a, b) => a + b) /
+              filteredThoughts.length;
+    final withAfter = filteredThoughts
+        .where((t) => t.intensityAfter != null)
+        .toList();
     final avgAfter = withAfter.isEmpty
         ? null
         : withAfter.map((t) => t.intensityAfter!).reduce((a, b) => a + b) /
-            withAfter.length;
+              withAfter.length;
 
     // Mood distribution.
     final moodDistribution = <MoodLevel, int>{
@@ -166,9 +171,8 @@ abstract final class InsightsCalculator {
       for (final d in sortedDays)
         MoodTrendPoint(
           date: d,
-          averageScore: moodsByDay[d]!
-                  .map((e) => e.mood.score)
-                  .reduce((a, b) => a + b) /
+          averageScore:
+              moodsByDay[d]!.map((e) => e.mood.score).reduce((a, b) => a + b) /
               moodsByDay[d]!.length,
         ),
     ];
@@ -198,26 +202,26 @@ abstract final class InsightsCalculator {
       final items = e.value;
       final before =
           items.map((t) => t.intensityBefore).reduce((a, b) => a + b) /
-              items.length;
+          items.length;
       final afterItems = items.where((t) => t.intensityAfter != null).toList();
       final after = afterItems.isEmpty
           ? null
           : afterItems.map((t) => t.intensityAfter!).reduce((a, b) => a + b) /
-              afterItems.length;
+                afterItems.length;
       return TriggerIntensityStat(
         trigger: e.key,
         count: items.length,
         avgBefore: before,
         avgAfter: after,
       );
-    }).toList()
-      ..sort((a, b) => b.count.compareTo(a.count));
+    }).toList()..sort((a, b) => b.count.compareTo(a.count));
 
     // Week-over-week mood comparison (using all moods relative to today).
     final thisWeekStart = today.subtract(const Duration(days: 6));
     final lastWeekStart = today.subtract(const Duration(days: 13));
-    final thisWeekMoods =
-        moods.where((m) => !m.createdAt.isBefore(thisWeekStart)).toList();
+    final thisWeekMoods = moods
+        .where((m) => !m.createdAt.isBefore(thisWeekStart))
+        .toList();
     final lastWeekMoods = moods
         .where(
           (m) =>
@@ -228,21 +232,21 @@ abstract final class InsightsCalculator {
     final thisWeekAvg = thisWeekMoods.isEmpty
         ? null
         : thisWeekMoods.map((m) => m.mood.score).reduce((a, b) => a + b) /
-            thisWeekMoods.length;
+              thisWeekMoods.length;
     final lastWeekAvg = lastWeekMoods.isEmpty
         ? null
         : lastWeekMoods.map((m) => m.mood.score).reduce((a, b) => a + b) /
-            lastWeekMoods.length;
+              lastWeekMoods.length;
 
     // Sleep averages.
     final avgSleepHours = filteredSleep.isEmpty
         ? null
         : filteredSleep.map((s) => s.duration).reduce((a, b) => a + b) /
-            filteredSleep.length;
+              filteredSleep.length;
     final avgSleepQuality = filteredSleep.isEmpty
         ? null
         : filteredSleep.map((s) => s.quality).reduce((a, b) => a + b) /
-            filteredSleep.length;
+              filteredSleep.length;
 
     // Honest data-only natural language insights.
     final messages = <String>[];
@@ -267,8 +271,13 @@ abstract final class InsightsCalculator {
       final diff = thisWeekAvg - lastWeekAvg;
       if (diff.abs() >= 0.2) {
         final direction = diff > 0 ? 'higher' : 'lower';
+        final currentDates =
+            '${AppDateUtils.formatShortDate(thisWeekStart)} to ${AppDateUtils.formatShortDate(today)}';
+        final lastWeekEnd = thisWeekStart.subtract(const Duration(days: 1));
+        final priorDates =
+            '${AppDateUtils.formatShortDate(lastWeekStart)} to ${AppDateUtils.formatShortDate(lastWeekEnd)}';
         messages.add(
-          'Your average mood check-in score this week (${thisWeekAvg.toStringAsFixed(1)}/5) is $direction than last week (${lastWeekAvg.toStringAsFixed(1)}/5).',
+          'Your average mood check-in score from $currentDates (${thisWeekAvg.toStringAsFixed(1)}/5) is $direction than from $priorDates (${lastWeekAvg.toStringAsFixed(1)}/5).',
         );
       }
     }
@@ -303,7 +312,9 @@ final insightsRangeProvider = StateProvider<InsightsRange>(
   (ref) => InsightsRange.month,
 );
 
-final customInsightsRangeProvider = StateProvider<DateTimeRange?>((ref) => null);
+final customInsightsRangeProvider = StateProvider<DateTimeRange?>(
+  (ref) => null,
+);
 
 final insightsDataProvider = Provider<InsightsData>((ref) {
   final moods = ref.watch(moodListProvider);
