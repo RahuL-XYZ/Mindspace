@@ -1,9 +1,8 @@
 # Soundscapes Asset Manifest (Phase 2)
 
 Both `assets/images/soundscapes/` and `assets/audio/soundscapes/` are registered in `pubspec.yaml`.
-All 16 media files listed below are currently **unbundled** in this repository.
-- Missing image assets render an intentional nature-inspired gradient and motif fallback.
-- Missing audio assets are detected via `AssetManifest` and surfaced cleanly in the player/library UI without crashing or simulating playback.
+- All 8 image assets in `assets/images/soundscapes/` are **bundled**.
+- All 8 `.mp3` audio assets in `assets/audio/soundscapes/` are **bundled**. Missing-asset detection via `AssetManifest` remains in place as a defensive safeguard.
 
 ## Image Assets (`assets/images/soundscapes/`)
 Recommended format: **WebP** or **JPEG** (1080×1920 px portrait, 9:16 aspect ratio, < 400 KB each, royalty-free / licensed).
