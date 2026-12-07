@@ -181,6 +181,7 @@ class SoundscapesNotifier extends Notifier<SoundscapesState> {
 
   StreamSubscription<SoundscapePlaybackSnapshot>? _engineSub;
   Timer? _sleepTicker;
+  Timer? _sleepExpiry;
   AppLifecycleListener? _lifecycleListener;
   double _userPreferredVolume = 0.7;
   bool _isFadingOut = false;
@@ -212,6 +213,7 @@ class SoundscapesNotifier extends Notifier<SoundscapesState> {
     ref.onDispose(() {
       _engineSub?.cancel();
       _sleepTicker?.cancel();
+      _sleepExpiry?.cancel();
       _lifecycleListener?.dispose();
     });
 
@@ -265,11 +267,14 @@ class SoundscapesNotifier extends Notifier<SoundscapesState> {
       await togglePlayPause();
       return;
     }
-    if (state.activeSoundId == id && state.isLoading) {
-      return;
-    }
     final sound = _findById(id);
     if (sound == null) return;
+
+    final playback = _engine.currentSnapshot;
+    if (playback.activeSoundId == id && playback.errorMessage == null) {
+      if (autoPlay && !playback.isLoading) await _engine.play();
+      return;
+    }
 
     state = state.copyWith(activeSoundId: () => id, errorMessage: () => null);
 
@@ -286,7 +291,8 @@ class SoundscapesNotifier extends Notifier<SoundscapesState> {
       await _engine.loadAndPlay(state.items.first);
       return;
     }
-    if (state.errorMessage != null) {
+    if (state.errorMessage != null ||
+        _engine.currentSnapshot.activeSoundId != active.id) {
       await _engine.loadAndPlay(active);
       return;
     }
@@ -349,12 +355,7 @@ class SoundscapesNotifier extends Notifier<SoundscapesState> {
   }
 
   void setSleepTimer(SleepTimerPreset preset, {int? customMinutes}) {
-    _sleepTicker?.cancel();
-    _sleepTicker = null;
-    if (_isFadingOut) {
-      _isFadingOut = false;
-      unawaited(_engine.setVolume(_userPreferredVolume));
-    }
+    _cancelSleepTimerInternal();
 
     final safeCustom = (customMinutes ?? state.sleepTimer.customMinutes).clamp(
       1,
@@ -388,11 +389,14 @@ class SoundscapesNotifier extends Notifier<SoundscapesState> {
       const Duration(seconds: 1),
       (_) => _syncSleepDeadline(),
     );
+    _sleepExpiry = Timer(duration, () => unawaited(_onSleepTimerExpired()));
   }
 
   void _cancelSleepTimerInternal() {
     _sleepTicker?.cancel();
     _sleepTicker = null;
+    _sleepExpiry?.cancel();
+    _sleepExpiry = null;
     if (_isFadingOut) {
       _isFadingOut = false;
       unawaited(_engine.setVolume(_userPreferredVolume));
@@ -430,21 +434,23 @@ class SoundscapesNotifier extends Notifier<SoundscapesState> {
   }
 
   Future<void> _onSleepTimerExpired() async {
+    if (!state.sleepTimer.isActive) return;
     _sleepTicker?.cancel();
     _sleepTicker = null;
+    _sleepExpiry?.cancel();
+    _sleepExpiry = null;
     _isFadingOut = false;
 
-    await _engine.pause();
-    await _engine.setVolume(_userPreferredVolume);
-
     state = state.copyWith(
-      isPlaying: false,
       volume: _userPreferredVolume,
       sleepTimer: SleepTimerSelection(
         preset: SleepTimerPreset.off,
         customMinutes: state.sleepTimer.customMinutes,
       ),
     );
+    final engine = _engine;
+    await engine.pause();
+    await engine.setVolume(_userPreferredVolume);
   }
 
   void clearError() {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mindspace/core/theme/app_theme.dart';
@@ -31,6 +32,10 @@ class FakeSoundscapeAudioEngine implements SoundscapeAudioEngine {
   void _emit(SoundscapePlaybackSnapshot next) {
     _snapshot = next;
     _controller.add(next);
+  }
+
+  void updateProgress(Duration position, Duration duration) {
+    _emit(_snapshot.copyWith(position: position, duration: duration));
   }
 
   @override
@@ -125,6 +130,8 @@ Future<Widget> _wrap(
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('SoundscapeCatalog contains all 8 required soundscapes', () {
     final titles = SoundscapeCatalog.items.map((e) => e.title).toList();
     expect(titles, [
@@ -137,6 +144,51 @@ void main() {
       'Night Forest',
       'Gentle Wind',
     ]);
+  });
+
+  test('All soundscape recordings and artwork are bundled', () async {
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    final assets = manifest.listAssets().toSet();
+    for (final sound in SoundscapeCatalog.items) {
+      expect(sound.audioUrl, isNull, reason: sound.id);
+      expect(assets, contains(sound.audioAsset));
+      expect(assets, contains(sound.imageAsset));
+    }
+  });
+
+  testWidgets('Sleep timer expires after the selected recording loops', (
+    tester,
+  ) async {
+    final engine = FakeSoundscapeAudioEngine();
+    addTearDown(engine.dispose);
+    await tester.pumpWidget(await _wrap(const Scaffold(), engine: engine));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold)),
+    );
+    final notifier = container.read(soundscapesProvider.notifier);
+    await notifier.selectSound('ocean_waves');
+    notifier.setSleepTimer(SleepTimerPreset.min15);
+    await tester.pump();
+
+    const duration = Duration(minutes: 12);
+    engine.updateProgress(duration - const Duration(seconds: 1), duration);
+    await tester.pump(duration - const Duration(seconds: 1));
+    final deadline = container.read(soundscapesProvider).sleepTimer.deadline;
+    engine.updateProgress(Duration.zero, duration);
+    await tester.pump(const Duration(seconds: 1));
+
+    final looped = container.read(soundscapesProvider);
+    expect(looped.isPlaying, isTrue);
+    expect(looped.position, Duration.zero);
+    expect(looped.duration, duration);
+    expect(looped.sleepTimer.deadline, deadline);
+
+    await tester.pump(const Duration(minutes: 3));
+    await tester.pump();
+    final expired = container.read(soundscapesProvider);
+    expect(expired.isPlaying, isFalse);
+    expect(expired.sleepTimer.isActive, isFalse);
+    expect(expired.volume, 0.7);
   });
 
   test('Favourites persist in SharedPreferences across restarts', () async {

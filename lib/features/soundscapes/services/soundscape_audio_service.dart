@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../data/models/soundscape.dart';
+import 'soundscape_asset_uri.dart'
+    if (dart.library.js_interop) 'soundscape_asset_uri_web.dart';
 
 /// Snapshot of the centralized audio engine's authoritative playback state.
 @immutable
@@ -79,7 +81,7 @@ abstract class SoundscapeAudioEngine {
 /// Production audio engine backed by `just_audio`, `audio_service`, and `audio_session`.
 class JustAudioSoundscapeEngine implements SoundscapeAudioEngine {
   JustAudioSoundscapeEngine({AudioPlayer? player})
-    : _player = player ?? AudioPlayer();
+    : _player = player ?? AudioPlayer(handleInterruptions: false);
 
   final AudioPlayer _player;
   final _controller = StreamController<SoundscapePlaybackSnapshot>.broadcast();
@@ -89,10 +91,16 @@ class JustAudioSoundscapeEngine implements SoundscapeAudioEngine {
   _MindspaceAudioHandler? _audioHandler;
   AudioSession? _session;
   Set<String>? _bundledAssets;
+  // just_audio retains registered sources until disposal. Reuse each URI's
+  // descriptor when switching back so those registrations stay bounded.
+  final _sources = <String, AudioSource>{};
 
-  bool _initialized = false;
+  Future<void>? _initialization;
+  Future<void> _sourceOperation = Future<void>.value();
   bool _disposed = false;
   int _loadToken = 0;
+  bool _loadingSource = false;
+  bool _shouldPlay = false;
   bool _pausedByInterruption = false;
   bool _ducked = false;
   double _preferredVolume = 0.7;
@@ -119,54 +127,44 @@ class JustAudioSoundscapeEngine implements SoundscapeAudioEngine {
     if (_disposed) return;
     _snapshot = next;
     _controller.add(next);
-    _audioHandler?.publishState(
-      playing: next.isPlaying,
-      loading: next.isLoading,
-      position: next.position,
-    );
+    _audioHandler?.publishState(next, _player.processingState);
   }
 
   @override
-  Future<void> init() async {
-    if (_initialized || _disposed) return;
-    _initialized = true;
+  Future<void> init() => _initialization ??= _initialize();
 
+  Future<void> _initialize() async {
+    if (_disposed) return;
     await _player.setLoopMode(
       _snapshot.isRepeatEnabled ? LoopMode.one : LoopMode.off,
     );
     await _player.setVolume(_preferredVolume);
 
     _subscriptions.add(
-      _player.playerStateStream.listen((playerState) {
-        final processing = playerState.processingState;
-        final loading =
-            processing == ProcessingState.loading ||
-            processing == ProcessingState.buffering;
-        final completed = processing == ProcessingState.completed;
-        final playing = playerState.playing && !completed;
-        _emit(
-          _snapshot.copyWith(
-            isPlaying: _snapshot.errorMessage != null ? false : playing,
-            isLoading: loading,
-          ),
-        );
-      }),
-    );
-
-    _subscriptions.add(
-      _player.positionStream.listen((position) {
-        _emit(_snapshot.copyWith(position: position));
-      }),
-    );
-
-    _subscriptions.add(
-      _player.durationStream.listen((duration) {
-        _emit(_snapshot.copyWith(duration: duration ?? Duration.zero));
-      }),
+      _player.playerEventStream.listen((_) => _syncPlayerState()),
     );
 
     await _initAudioSession();
     await _initBackgroundService();
+  }
+
+  void _syncPlayerState({Duration? loadedDuration}) {
+    if (_loadingSource ||
+        _snapshot.activeSoundId == null ||
+        _snapshot.errorMessage != null) {
+      return;
+    }
+    final processing = _player.processingState;
+    _emit(
+      _snapshot.copyWith(
+        isPlaying: _player.playing && processing != ProcessingState.completed,
+        isLoading:
+            processing == ProcessingState.loading ||
+            processing == ProcessingState.buffering,
+        position: _player.position,
+        duration: loadedDuration ?? _player.duration ?? _snapshot.duration,
+      ),
+    );
   }
 
   Future<void> _initAudioSession() async {
@@ -258,10 +256,12 @@ class JustAudioSoundscapeEngine implements SoundscapeAudioEngine {
   }
 
   @override
-  Future<void> loadAndPlay(Soundscape sound) async {
-    await init();
+  Future<void> loadAndPlay(Soundscape sound) {
+    if (_disposed) return Future<void>.value();
     final token = ++_loadToken;
     _pausedByInterruption = false;
+    _loadingSource = true;
+    _shouldPlay = true;
 
     _emit(
       _snapshot.copyWith(
@@ -274,9 +274,18 @@ class JustAudioSoundscapeEngine implements SoundscapeAudioEngine {
       ),
     );
 
-    _audioHandler?.updateSoundMetadata(sound);
+    return _sourceOperation = _sourceOperation.then((_) => _load(sound, token));
+  }
 
+  Future<void> _load(Soundscape sound, int token) async {
+    if (token != _loadToken) return;
     try {
+      await init();
+      if (token != _loadToken) return;
+      await _player.pause();
+      if (token != _loadToken) return;
+      _audioHandler?.updateSoundMetadata(sound);
+
       final hasRemoteUrl = sound.audioUrl != null && sound.audioUrl!.isNotEmpty;
       if (!hasRemoteUrl && !await _assetExists(sound.audioAsset)) {
         if (token != _loadToken) return;
@@ -292,17 +301,19 @@ class JustAudioSoundscapeEngine implements SoundscapeAudioEngine {
       }
 
       if (token != _loadToken) return;
-      final source = hasRemoteUrl
-          ? AudioSource.uri(Uri.parse(sound.audioUrl!))
-          : AudioSource.asset(sound.audioAsset);
-      await _player.setAudioSource(source);
+      final uri = hasRemoteUrl
+          ? Uri.parse(sound.audioUrl!)
+          : soundscapeAssetUri(sound.audioAsset);
+      final source = _sources.putIfAbsent(
+        uri.toString(),
+        () => AudioSource.uri(uri),
+      );
+      final duration = await _player.setAudioSource(source);
 
       if (token != _loadToken) return;
-      await _player.setLoopMode(
-        _snapshot.isRepeatEnabled ? LoopMode.one : LoopMode.off,
-      );
-      await _player.setVolume(_preferredVolume);
-      await play();
+      _loadingSource = false;
+      _syncPlayerState(loadedDuration: duration);
+      if (_shouldPlay) await play();
     } on PlayerException catch (e) {
       if (token != _loadToken) return;
       _emit(
@@ -312,8 +323,6 @@ class JustAudioSoundscapeEngine implements SoundscapeAudioEngine {
           errorMessage: () => e.message ?? 'Unable to play "${sound.title}".',
         ),
       );
-    } on PlayerInterruptedException {
-      // Expected when rapid sound switching supersedes an in-flight load.
     } catch (_) {
       if (token != _loadToken) return;
       _emit(
@@ -324,22 +333,36 @@ class JustAudioSoundscapeEngine implements SoundscapeAudioEngine {
               'Could not load "${sound.title}". Please verify the audio asset.',
         ),
       );
+    } finally {
+      if (token == _loadToken) _loadingSource = false;
     }
   }
 
   @override
   Future<void> play() async {
-    await init();
-    if (_snapshot.errorMessage != null || _snapshot.activeSoundId == null) {
+    if (_disposed ||
+        _snapshot.errorMessage != null ||
+        _snapshot.activeSoundId == null) {
       return;
     }
-    if (_snapshot.isPlaying) return;
-    try {
-      await _session?.setActive(true);
-    } catch (_) {}
+    _shouldPlay = true;
+    if (_loadingSource || _snapshot.isPlaying) return;
+    final token = _loadToken;
+    if (_player.processingState == ProcessingState.completed) {
+      await _player.pause();
+      if (token != _loadToken || !_shouldPlay) return;
+      await _player.seek(Duration.zero);
+    }
+    if (token != _loadToken || !_shouldPlay) return;
+    // just_audio's play future lasts until pause, stop, or completion.
+    unawaited(_playUntilPaused(token));
+  }
+
+  Future<void> _playUntilPaused(int token) async {
     try {
       await _player.play();
     } catch (_) {
+      if (token != _loadToken || !_shouldPlay) return;
       _emit(
         _snapshot.copyWith(
           isPlaying: false,
@@ -352,23 +375,21 @@ class JustAudioSoundscapeEngine implements SoundscapeAudioEngine {
 
   @override
   Future<void> pause() async {
+    _shouldPlay = false;
     _pausedByInterruption = false;
-    if (!_snapshot.isPlaying && !_player.playing) return;
+    if (!_player.playing) return;
     try {
       await _player.pause();
     } catch (_) {}
   }
 
   @override
-  Future<void> stop() async {
+  Future<void> stop() {
+    if (_disposed) return Future<void>.value();
     _loadToken++;
+    _loadingSource = false;
+    _shouldPlay = false;
     _pausedByInterruption = false;
-    try {
-      await _player.stop();
-    } catch (_) {}
-    try {
-      await _session?.setActive(false);
-    } catch (_) {}
     _emit(
       _snapshot.copyWith(
         activeSoundId: () => null,
@@ -379,6 +400,15 @@ class JustAudioSoundscapeEngine implements SoundscapeAudioEngine {
         errorMessage: () => null,
       ),
     );
+    return _sourceOperation = _sourceOperation.then((_) async {
+      try {
+        await _player.stop();
+        await _player.clearAudioSources();
+      } catch (_) {}
+      try {
+        await _session?.setActive(false);
+      } catch (_) {}
+    });
   }
 
   @override
@@ -402,34 +432,53 @@ class JustAudioSoundscapeEngine implements SoundscapeAudioEngine {
 
   @override
   Future<void> dispose() async {
+    if (_disposed) return;
     _disposed = true;
+    _loadToken++;
+    _shouldPlay = false;
+    await _initialization?.catchError((Object _) {});
+    _audioHandler?.publishState(
+      const SoundscapePlaybackSnapshot(),
+      ProcessingState.idle,
+    );
+    _audioHandler?.detach();
+    _onSkipToNext = null;
+    _onSkipToPrevious = null;
     for (final sub in _subscriptions) {
       await sub.cancel();
     }
     _subscriptions.clear();
     await _player.dispose();
+    try {
+      await _session?.setActive(false);
+    } catch (_) {}
+    _sources.clear();
     await _controller.close();
   }
 }
 
 class _MindspaceAudioHandler extends BaseAudioHandler {
   _MindspaceAudioHandler({
-    required Future<void> Function() onPlay,
-    required Future<void> Function() onPause,
-    required Future<void> Function() onStop,
-    required Future<void> Function() onSkipToNext,
-    required Future<void> Function() onSkipToPrevious,
-  }) : _onPlay = onPlay,
-       _onPause = onPause,
-       _onStop = onStop,
-       _onSkipToNext = onSkipToNext,
-       _onSkipToPrevious = onSkipToPrevious;
+    required this._onPlay,
+    required this._onPause,
+    required this._onStop,
+    required this._onSkipToNext,
+    required this._onSkipToPrevious,
+  });
 
-  final Future<void> Function() _onPlay;
-  final Future<void> Function() _onPause;
-  final Future<void> Function() _onStop;
-  final Future<void> Function() _onSkipToNext;
-  final Future<void> Function() _onSkipToPrevious;
+  Future<void> Function()? _onPlay;
+  Future<void> Function()? _onPause;
+  Future<void> Function()? _onStop;
+  Future<void> Function()? _onSkipToNext;
+  Future<void> Function()? _onSkipToPrevious;
+
+  void detach() {
+    _onPlay = null;
+    _onPause = null;
+    _onStop = null;
+    _onSkipToNext = null;
+    _onSkipToPrevious = null;
+  }
 
   void updateSoundMetadata(Soundscape sound) {
     mediaItem.add(
@@ -443,47 +492,66 @@ class _MindspaceAudioHandler extends BaseAudioHandler {
     );
   }
 
-  void publishState({
-    required bool playing,
-    required bool loading,
-    required Duration position,
-  }) {
+  void publishState(
+    SoundscapePlaybackSnapshot snapshot,
+    ProcessingState state,
+  ) {
+    final item = mediaItem.value;
+    final idle = snapshot.activeSoundId == null;
+    if (idle && item != null) {
+      mediaItem.add(null);
+    } else if (item != null &&
+        item.id == snapshot.activeSoundId &&
+        snapshot.duration > Duration.zero &&
+        snapshot.duration != item.duration) {
+      mediaItem.add(item.copyWith(duration: snapshot.duration));
+    }
+
+    final processing = switch (snapshot) {
+      _ when idle => AudioProcessingState.idle,
+      _ when snapshot.errorMessage != null => AudioProcessingState.error,
+      _ when state == ProcessingState.buffering =>
+        AudioProcessingState.buffering,
+      _ when snapshot.isLoading => AudioProcessingState.loading,
+      _ when state == ProcessingState.completed =>
+        AudioProcessingState.completed,
+      _ => AudioProcessingState.ready,
+    };
+    final previous = playbackState.value;
+    if (previous.processingState == processing &&
+        previous.playing == snapshot.isPlaying &&
+        previous.updatePosition == snapshot.position) {
+      return;
+    }
     playbackState.add(
       PlaybackState(
-        controls: [
-          MediaControl.skipToPrevious,
-          playing ? MediaControl.pause : MediaControl.play,
-          MediaControl.skipToNext,
-          MediaControl.stop,
-        ],
-        systemActions: const {
-          MediaAction.play,
-          MediaAction.pause,
-          MediaAction.stop,
-          MediaAction.skipToNext,
-          MediaAction.skipToPrevious,
-        },
-        processingState: loading
-            ? AudioProcessingState.loading
-            : AudioProcessingState.ready,
-        playing: playing,
-        updatePosition: position,
+        controls: idle
+            ? const []
+            : [
+                MediaControl.skipToPrevious,
+                snapshot.isPlaying ? MediaControl.pause : MediaControl.play,
+                MediaControl.skipToNext,
+                MediaControl.stop,
+              ],
+        processingState: processing,
+        playing: snapshot.isPlaying,
+        updatePosition: snapshot.position,
       ),
     );
   }
 
   @override
-  Future<void> play() => _onPlay();
+  Future<void> play() async => _onPlay?.call();
 
   @override
-  Future<void> pause() => _onPause();
+  Future<void> pause() async => _onPause?.call();
 
   @override
-  Future<void> stop() => _onStop();
+  Future<void> stop() async => _onStop?.call();
 
   @override
-  Future<void> skipToNext() => _onSkipToNext();
+  Future<void> skipToNext() async => _onSkipToNext?.call();
 
   @override
-  Future<void> skipToPrevious() => _onSkipToPrevious();
+  Future<void> skipToPrevious() async => _onSkipToPrevious?.call();
 }
