@@ -4,13 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_app_bar.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_content.dart';
-import '../../../../core/widgets/custom_text_field.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../data/models/thought_entry.dart';
 import '../../providers/thought_provider.dart';
 import '../widgets/emotion_selector.dart';
@@ -207,12 +207,12 @@ class _ThoughtFormScreenState extends ConsumerState<ThoughtFormScreen> {
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.xl),
+            padding: const EdgeInsets.all(AppDimensions.xl),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CustomTextField(
+                AppTextField(
                   controller: _titleController,
                   label: 'Thought Title',
                   hint: 'e.g., Worried about upcoming presentation',
@@ -220,8 +220,8 @@ class _ThoughtFormScreenState extends ConsumerState<ThoughtFormScreen> {
                       AppValidators.requiredField(v, label: 'Thought title'),
                   textInputAction: TextInputAction.next,
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                CustomTextField(
+                const SizedBox(height: AppDimensions.lg),
+                AppTextField(
                   controller: _thoughtController,
                   label: 'What is on your mind?',
                   hint: 'Write the thought as it showed up — no need to filter it.',
@@ -232,10 +232,10 @@ class _ThoughtFormScreenState extends ConsumerState<ThoughtFormScreen> {
                     label: 'Thought description',
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppDimensions.lg),
                 InkWell(
                   onTap: _pickDateTime,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
                   child: InputDecorator(
                     decoration: const InputDecoration(
                       labelText: 'Date & Time',
@@ -244,27 +244,27 @@ class _ThoughtFormScreenState extends ConsumerState<ThoughtFormScreen> {
                     child: Text(AppDateUtils.formatDateTime(_entryDateTime)),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xl),
+                const SizedBox(height: AppDimensions.xl),
                 Text('Trigger', style: theme.textTheme.titleMedium),
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: AppDimensions.sm),
                 TriggerSelector(
                   selected: _trigger,
                   onSelected: (t) => setState(() => _trigger = t),
                 ),
-                const SizedBox(height: AppSpacing.xl),
+                const SizedBox(height: AppDimensions.xl),
                 Text('Primary emotion', style: theme.textTheme.titleMedium),
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: AppDimensions.sm),
                 EmotionSelector(
                   selected: _emotion,
                   onSelected: (e) => setState(() => _emotion = e),
                 ),
-                const SizedBox(height: AppSpacing.xl),
+                const SizedBox(height: AppDimensions.xl),
                 IntensitySlider(
                   label: 'Emotional Intensity',
                   value: _intensityBefore,
                   onChanged: (v) => setState(() => _intensityBefore = v),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppDimensions.lg),
 
                 // Optional Reframe & Reflection Section
                 Card(
@@ -281,38 +281,38 @@ class _ThoughtFormScreenState extends ConsumerState<ThoughtFormScreen> {
                       style: theme.textTheme.bodySmall,
                     ),
                     childrenPadding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
+                      AppDimensions.lg,
                       0,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
+                      AppDimensions.lg,
+                      AppDimensions.lg,
                     ),
                     children: [
-                      const SizedBox(height: AppSpacing.sm),
-                      CustomTextField(
+                      const SizedBox(height: AppDimensions.sm),
+                      AppTextField(
                         controller: _fearedOutcomeController,
                         label: 'What am I afraid might happen?',
                         hint: 'Name the worst-case scenario...',
                         minLines: 2,
                         maxLines: 4,
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      CustomTextField(
+                      const SizedBox(height: AppDimensions.lg),
+                      AppTextField(
                         controller: _supportingController,
                         label: 'What evidence supports this thought?',
                         hint: 'Facts or past experiences...',
                         minLines: 2,
                         maxLines: 4,
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      CustomTextField(
+                      const SizedBox(height: AppDimensions.lg),
+                      AppTextField(
                         controller: _opposingController,
                         label: 'Is there evidence against this thought?',
                         hint: 'Times things went differently or facts that challenge it...',
                         minLines: 2,
                         maxLines: 4,
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      CustomTextField(
+                      const SizedBox(height: AppDimensions.lg),
+                      AppTextField(
                         controller: _friendAdviceController,
                         label:
                             'What would I tell a friend in the same situation?',
@@ -320,15 +320,15 @@ class _ThoughtFormScreenState extends ConsumerState<ThoughtFormScreen> {
                         minLines: 2,
                         maxLines: 4,
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      CustomTextField(
+                      const SizedBox(height: AppDimensions.lg),
+                      AppTextField(
                         controller: _balancedThoughtController,
                         label: 'A more balanced alternative thought',
                         hint: 'A grounded, compassionate perspective...',
                         minLines: 2,
                         maxLines: 4,
                       ),
-                      const SizedBox(height: AppSpacing.lg),
+                      const SizedBox(height: AppDimensions.lg),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(
@@ -345,8 +345,8 @@ class _ThoughtFormScreenState extends ConsumerState<ThoughtFormScreen> {
                           value: _intensityAfter,
                           onChanged: (v) => setState(() => _intensityAfter = v),
                         ),
-                      const SizedBox(height: AppSpacing.md),
-                      CustomTextField(
+                      const SizedBox(height: AppDimensions.md),
+                      AppTextField(
                         controller: _notesController,
                         label: 'Additional Notes',
                         hint: 'Anything else to remember...',
@@ -356,14 +356,14 @@ class _ThoughtFormScreenState extends ConsumerState<ThoughtFormScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xxl),
+                const SizedBox(height: AppDimensions.xxl),
                 AppButton(
                   label: isEditing ? 'Update Thought' : 'Save Thought',
                   isLoading: _saving,
                   loadingLabel: 'Saving...',
                   onPressed: _save,
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppDimensions.md),
                 Text(
                   'You can always return later to add or update your reflection.',
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -371,7 +371,7 @@ class _ThoughtFormScreenState extends ConsumerState<ThoughtFormScreen> {
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: AppSpacing.xxl),
+                const SizedBox(height: AppDimensions.xxl),
               ],
             ),
           ),

@@ -12,18 +12,12 @@ final authStateProvider = StreamProvider<User?>((ref) {
 });
 
 class AuthState {
-  const AuthState({
-    this.isLoading = false,
-    this.errorMessage,
-  });
+  const AuthState({this.isLoading = false, this.errorMessage});
 
   final bool isLoading;
   final String? errorMessage;
 
-  AuthState copyWith({
-    bool? isLoading,
-    String? errorMessage,
-  }) {
+  AuthState copyWith({bool? isLoading, String? errorMessage}) {
     return AuthState(
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage,
@@ -135,7 +129,7 @@ class AuthController extends Notifier<AuthState> {
       case 'network-request-failed':
         return 'Network unavailable. Check your internet connection.';
       default:
-        return e.message ?? 'Authentication failed. Please try again.';
+        return 'Authentication failed. Please try again.';
     }
   }
 }

@@ -29,14 +29,14 @@ class NotificationSettingsScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(AppDimensions.xl),
             children: [
               Text(
-                'All reminders are optional and turned off by default. Enable only the ones that feel helpful.',
+                'Choose when Mindspace reminds you to check in.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.textSecondary,
                 ),
               ),
               const SizedBox(height: AppDimensions.lg),
               ...reminders.map(
-                (r) => AppCard(
+                (reminder) => AppCard(
                   margin: const EdgeInsets.only(bottom: AppDimensions.md),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppDimensions.sm,
@@ -45,35 +45,38 @@ class NotificationSettingsScreen extends ConsumerWidget {
                   child: Column(
                     children: [
                       SwitchListTile(
-                        title: Text(r.title, style: theme.textTheme.titleSmall),
+                        title: Text(
+                          reminder.title,
+                          style: theme.textTheme.titleSmall,
+                        ),
                         subtitle: Text(
-                          r.subtitle,
+                          reminder.subtitle,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.textSecondary,
                           ),
                         ),
-                        value: r.enabled,
-                        onChanged: (val) => ref
+                        value: reminder.enabled,
+                        onChanged: (enabled) => ref
                             .read(notificationSettingsProvider.notifier)
-                            .setEnabled(r.id, val),
+                            .setEnabled(reminder.id, enabled),
                       ),
-                      if (r.enabled)
+                      if (reminder.enabled)
                         ListTile(
                           leading: const Icon(Icons.schedule_rounded, size: 20),
                           title: const Text('Reminder time'),
                           trailing: Text(
-                            r.timeOfDay.format(context),
+                            reminder.timeOfDay.format(context),
                             style: theme.textTheme.labelLarge,
                           ),
                           onTap: () async {
                             final picked = await showTimePicker(
                               context: context,
-                              initialTime: r.timeOfDay,
+                              initialTime: reminder.timeOfDay,
                             );
                             if (picked != null && context.mounted) {
                               await ref
                                   .read(notificationSettingsProvider.notifier)
-                                  .setTime(r.id, picked);
+                                  .setTime(reminder.id, picked);
                             }
                           },
                         ),

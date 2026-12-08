@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_decorations.dart';
-import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/app_app_bar.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
@@ -92,10 +92,10 @@ class HabitsScreen extends ConsumerWidget {
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.lg,
-              AppSpacing.xl,
-              AppSpacing.huge + AppSpacing.xxxl,
+              AppDimensions.xl,
+              AppDimensions.lg,
+              AppDimensions.xl,
+              AppDimensions.huge + AppDimensions.xxxl,
             ),
             children: [
               if (habits.isEmpty)
@@ -107,7 +107,7 @@ class HabitsScreen extends ConsumerWidget {
                 )
               else ...[
                 Text("Today's Habits", style: theme.textTheme.titleMedium),
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: AppDimensions.sm),
                 ...habits.map((Habit habit) {
                   final doneToday = isDone(habit.id, today);
                   final streak = repo.currentStreak(
@@ -115,7 +115,7 @@ class HabitsScreen extends ConsumerWidget {
                     referenceDate: today,
                   );
                   return Card(
-                    margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    margin: const EdgeInsets.only(bottom: AppDimensions.sm),
                     child: ListTile(
                       leading: Checkbox(
                         value: doneToday,
@@ -157,10 +157,10 @@ class HabitsScreen extends ConsumerWidget {
                     ),
                   );
                 }),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppDimensions.lg),
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    padding: const EdgeInsets.all(AppDimensions.lg),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -168,7 +168,7 @@ class HabitsScreen extends ConsumerWidget {
                           '7-Day Completion Rate',
                           style: theme.textTheme.titleMedium,
                         ),
-                        const SizedBox(height: AppSpacing.md),
+                        const SizedBox(height: AppDimensions.md),
                         SizedBox(
                           height: 150,
                           child: BarChart(
@@ -259,7 +259,7 @@ class HabitsScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xxl),
+                const SizedBox(height: AppDimensions.xxl),
               ],
             ],
           ),

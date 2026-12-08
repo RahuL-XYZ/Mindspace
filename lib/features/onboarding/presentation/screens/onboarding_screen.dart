@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/theme/app_dimensions.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../profile/providers/settings_provider.dart';
 import '../../data/onboarding_pages.dart';
@@ -76,8 +75,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               if (!_isLastPage && !keyboardOpen)
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.sm,
+                    horizontal: AppDimensions.lg,
+                    vertical: AppDimensions.sm,
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
@@ -123,10 +122,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               // Dot indicator + primary action button
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.xl,
-                  AppSpacing.md,
-                  AppSpacing.xl,
-                  AppSpacing.xl,
+                  AppDimensions.xl,
+                  AppDimensions.md,
+                  AppDimensions.xl,
+                  AppDimensions.xl,
                 ),
                 child: Column(
                   children: [
@@ -141,7 +140,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xl),
+                    const SizedBox(height: AppDimensions.xl),
                     AnimatedSwitcher(
                       duration: AppDimensions.transition(context),
                       child: AppButton(

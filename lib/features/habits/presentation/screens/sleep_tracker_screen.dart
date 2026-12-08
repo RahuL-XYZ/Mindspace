@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_decorations.dart';
-import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/app_app_bar.dart';
 import '../../../../core/widgets/adaptive_card_grid.dart';
@@ -26,20 +26,22 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
   TimeOfDay _sleepTime = const TimeOfDay(hour: 23, minute: 0);
   TimeOfDay _wakeTime = const TimeOfDay(hour: 7, minute: 0);
   int _quality = 4;
+  bool _saving = false;
 
-  DateTime _toDateTime(TimeOfDay tod, {DateTime? baseDate}) {
-    final base = baseDate ?? DateTime.now();
-    return DateTime(base.year, base.month, base.day, tod.hour, tod.minute);
+  ({DateTime sleep, DateTime wake}) _sleepWindow(DateTime date) {
+    DateTime onDay(int day, TimeOfDay time) =>
+        DateTime(date.year, date.month, day, time.hour, time.minute);
+    final wake = onDay(date.day, _wakeTime);
+    var sleep = onDay(date.day, _sleepTime);
+    if (!wake.isAfter(sleep)) {
+      sleep = onDay(date.day - 1, _sleepTime);
+    }
+    return (sleep: sleep, wake: wake);
   }
 
   double get _previewDuration {
-    final now = DateTime.now();
-    var sleepDt = _toDateTime(_sleepTime, baseDate: now);
-    final wakeDt = _toDateTime(_wakeTime, baseDate: now);
-    if (!wakeDt.isAfter(sleepDt)) {
-      sleepDt = sleepDt.subtract(const Duration(days: 1));
-    }
-    return SleepEntry.calculateDurationHours(sleepDt, wakeDt);
+    final window = _sleepWindow(DateTime.now());
+    return SleepEntry.calculateDurationHours(window.sleep, window.wake);
   }
 
   Future<void> _pickTime({required bool isSleep}) async {
@@ -47,7 +49,7 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
       context: context,
       initialTime: isSleep ? _sleepTime : _wakeTime,
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         if (isSleep) {
           _sleepTime = picked;
@@ -59,26 +61,27 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
   }
 
   Future<void> _saveSleep() async {
+    if (_saving) return;
+    setState(() => _saving = true);
     final now = DateTime.now();
-    var sleepDt = _toDateTime(_sleepTime, baseDate: now);
-    final wakeDt = _toDateTime(_wakeTime, baseDate: now);
-    if (!wakeDt.isAfter(sleepDt)) {
-      sleepDt = sleepDt.subtract(const Duration(days: 1));
+    final window = _sleepWindow(now);
+    var message = 'Sleep log saved.';
+    try {
+      await ref
+          .read(sleepListProvider.notifier)
+          .addSleep(
+            sleepTime: window.sleep,
+            wakeTime: window.wake,
+            quality: _quality,
+            date: now,
+          );
+    } catch (_) {
+      message = 'Could not save the sleep log. Please try again.';
     }
-    await ref
-        .read(sleepListProvider.notifier)
-        .addSleep(
-          sleepTime: sleepDt,
-          wakeTime: wakeDt,
-          quality: _quality,
-          date: now,
-        );
     if (mounted) {
+      setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sleep log saved.'),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
     }
   }
@@ -89,20 +92,19 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
     final moods = ref.watch(moodListProvider);
     final theme = Theme.of(context);
 
-    // Sleep-mood comparison from real data.
+    final moodScoresByDay = <DateTime, List<int>>{};
+    for (final mood in moods) {
+      moodScoresByDay
+          .putIfAbsent(AppDateUtils.dateOnly(mood.createdAt), () => [])
+          .add(mood.mood.score);
+    }
     final goodSleepMoods = <int>[];
     final shortSleepMoods = <int>[];
-    for (final s in entries) {
-      final dayMoods = moods.where(
-        (m) => AppDateUtils.isSameDay(m.createdAt, s.date),
-      );
-      for (final m in dayMoods) {
-        if (s.duration >= 7.0) {
-          goodSleepMoods.add(m.mood.score);
-        } else {
-          shortSleepMoods.add(m.mood.score);
-        }
-      }
+    for (final entry in entries) {
+      final scores = moodScoresByDay[AppDateUtils.dateOnly(entry.date)];
+      if (scores == null) continue;
+      final group = entry.duration >= 7 ? goodSleepMoods : shortSleepMoods;
+      group.addAll(scores);
     }
 
     final recent = entries.take(7).toList().reversed.toList();
@@ -115,16 +117,16 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
         appBar: const MindspaceAppBar(title: 'Sleep Tracker'),
         body: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.xl),
+            padding: const EdgeInsets.all(AppDimensions.xl),
             children: [
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  padding: const EdgeInsets.all(AppDimensions.lg),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Log Sleep', style: theme.textTheme.titleMedium),
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: AppDimensions.md),
                       AdaptiveCardGrid(
                         children: [
                           OutlinedButton.icon(
@@ -142,7 +144,7 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: AppDimensions.md),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -169,23 +171,23 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.sm),
+                      const SizedBox(height: AppDimensions.sm),
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton(
-                          onPressed: _saveSleep,
-                          child: const Text('Save Sleep Log'),
+                          onPressed: _saving ? null : _saveSleep,
+                          child: Text(_saving ? 'Saving…' : 'Save Sleep Log'),
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppDimensions.lg),
               if (recent.length >= 2) ...[
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    padding: const EdgeInsets.all(AppDimensions.lg),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -193,7 +195,7 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
                           'Sleep Duration Trend',
                           style: theme.textTheme.titleMedium,
                         ),
-                        const SizedBox(height: AppSpacing.md),
+                        const SizedBox(height: AppDimensions.md),
                         SizedBox(
                           height: 150,
                           child: LineChart(
@@ -268,12 +270,12 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppDimensions.lg),
               ],
               if (goodSleepMoods.isNotEmpty || shortSleepMoods.isNotEmpty) ...[
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    padding: const EdgeInsets.all(AppDimensions.lg),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -281,7 +283,7 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
                           'Sleep & Mood Comparison',
                           style: theme.textTheme.titleMedium,
                         ),
-                        const SizedBox(height: AppSpacing.sm),
+                        const SizedBox(height: AppDimensions.sm),
                         if (goodSleepMoods.isNotEmpty)
                           Text(
                             'Days with 7+ hrs sleep: avg mood ${(goodSleepMoods.reduce((a, b) => a + b) / goodSleepMoods.length).toStringAsFixed(1)}/5',
@@ -296,10 +298,10 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppDimensions.lg),
               ],
               Text('Sleep History', style: theme.textTheme.titleMedium),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: AppDimensions.sm),
               if (entries.isEmpty)
                 const EmptyState(
                   icon: Icons.bedtime_outlined,
@@ -310,7 +312,7 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
               else
                 ...entries.map(
                   (e) => Card(
-                    margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    margin: const EdgeInsets.only(bottom: AppDimensions.sm),
                     child: ListTile(
                       leading: CircleAvatar(
                         backgroundColor: context.mindspaceColors.accentBlue

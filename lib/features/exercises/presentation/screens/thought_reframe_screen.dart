@@ -5,7 +5,6 @@ import 'package:uuid/uuid.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_decorations.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_app_bar.dart';
 import '../../../thought_journal/data/models/thought_entry.dart';
 import '../../../thought_journal/presentation/widgets/emotion_selector.dart';
@@ -113,7 +112,7 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
         appBar: const MindspaceAppBar(title: 'Thought Reframing'),
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.xl),
+            padding: const EdgeInsets.all(AppDimensions.xl),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -122,16 +121,16 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
                   duration: AppDimensions.transition(context),
                   curve: Curves.easeOutCubic,
                   builder: (context, value, _) => ClipRRect(
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
                     child: LinearProgressIndicator(value: value, minHeight: 8),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: AppDimensions.sm),
                 Text(
                   'Step ${_step + 1} of $totalSteps',
                   style: theme.textTheme.labelMedium,
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppDimensions.lg),
                 Expanded(
                   child: SingleChildScrollView(
                     keyboardDismissBehavior:
@@ -155,7 +154,7 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppDimensions.md),
                 Row(
                   children: [
                     if (_step > 0) ...[
@@ -165,7 +164,7 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
                           child: const Text('Back'),
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.md),
+                      const SizedBox(width: AppDimensions.md),
                     ],
                     Expanded(
                       child: FilledButton(
@@ -198,12 +197,12 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('What is the thought?', style: theme.textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppDimensions.sm),
             Text(
               'Write down the worry or thought that is looping in your mind.',
               style: theme.textTheme.bodyMedium,
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppDimensions.lg),
             TextField(
               controller: _thoughtController,
               maxLines: 4,
@@ -211,9 +210,9 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
                 hintText: 'e.g., What if I mess up my presentation?',
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppDimensions.lg),
             Text('Category (optional)', style: theme.textTheme.titleSmall),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppDimensions.sm),
             TriggerSelector(
               selected: _trigger,
               onSelected: (t) => setState(() => _trigger = t),
@@ -228,12 +227,12 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
               'What emotion does it create?',
               style: theme.textTheme.titleLarge,
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppDimensions.md),
             EmotionSelector(
               selected: _emotion,
               onSelected: (e) => setState(() => _emotion = e),
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppDimensions.lg),
             IntensitySlider(
               label: 'Intensity right now',
               value: _intensityBefore,
@@ -249,12 +248,12 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
               'What evidence supports it?',
               style: theme.textTheme.titleLarge,
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppDimensions.sm),
             Text(
               'Facts (not assumptions) that make this thought feel true.',
               style: theme.textTheme.bodyMedium,
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppDimensions.lg),
             TextField(
               controller: _supportingController,
               maxLines: 4,
@@ -270,12 +269,12 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
               'What evidence is against it?',
               style: theme.textTheme.titleLarge,
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppDimensions.sm),
             Text(
               'Facts, past experiences, or strengths that challenge the worry.',
               style: theme.textTheme.bodyMedium,
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppDimensions.lg),
             TextField(
               controller: _opposingController,
               maxLines: 4,
@@ -291,12 +290,12 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
               'What would you tell a friend?',
               style: theme.textTheme.titleLarge,
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppDimensions.sm),
             Text(
               'If a close friend shared this exact thought, what kind and realistic thing would you say?',
               style: theme.textTheme.bodyMedium,
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppDimensions.lg),
             TextField(
               controller: _friendAdviceController,
               maxLines: 4,
@@ -312,12 +311,12 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
               'Create a more balanced thought',
               style: theme.textTheme.titleLarge,
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppDimensions.sm),
             Text(
               'A grounded, fair statement that acknowledges both reality and your ability to cope.',
               style: theme.textTheme.bodyMedium,
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppDimensions.lg),
             TextField(
               controller: _balancedController,
               maxLines: 4,
@@ -325,7 +324,7 @@ class _ThoughtReframeScreenState extends ConsumerState<ThoughtReframeScreen> {
                 hintText: 'e.g., I have prepared, and even if I stumble, I can recover.',
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppDimensions.lg),
             IntensitySlider(
               label: 'Intensity after reflecting',
               value: _intensityAfter,

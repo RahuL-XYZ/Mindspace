@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_spacing.dart';
+
+import '../../../../core/theme/app_dimensions.dart';
 import '../../data/models/thought_entry.dart';
 
 /// Chip-based selector for the 8 [TriggerCategory] options.
@@ -17,8 +18,8 @@ class TriggerSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
+      spacing: AppDimensions.sm,
+      runSpacing: AppDimensions.sm,
       children: TriggerCategory.values.map((trigger) {
         final isSelected = trigger == selected;
         return ChoiceChip(

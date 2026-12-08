@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/services/notification_service.dart';
 import 'settings_provider.dart';
 
@@ -22,11 +23,7 @@ class ReminderPreference {
 
   TimeOfDay get timeOfDay => TimeOfDay(hour: hour, minute: minute);
 
-  ReminderPreference copyWith({
-    bool? enabled,
-    int? hour,
-    int? minute,
-  }) {
+  ReminderPreference copyWith({bool? enabled, int? hour, int? minute}) {
     return ReminderPreference(
       id: id,
       title: title,
@@ -115,28 +112,9 @@ class NotificationSettingsNotifier extends Notifier<List<ReminderPreference>> {
     final updated = state.firstWhere((e) => e.id == id);
     await ref.read(notificationServiceProvider).syncReminder(updated);
   }
-
-  /// Computes the next wall-clock occurrence for a reminder after [from].
-  static DateTime nextScheduledOccurrence(
-    ReminderPreference pref, {
-    DateTime? from,
-  }) {
-    final now = from ?? DateTime.now();
-    var candidate = DateTime(
-      now.year,
-      now.month,
-      now.day,
-      pref.hour,
-      pref.minute,
-    );
-    if (!candidate.isAfter(now)) {
-      candidate = candidate.add(const Duration(days: 1));
-    }
-    return candidate;
-  }
 }
 
 final notificationSettingsProvider =
     NotifierProvider<NotificationSettingsNotifier, List<ReminderPreference>>(
-  NotificationSettingsNotifier.new,
-);
+      NotificationSettingsNotifier.new,
+    );

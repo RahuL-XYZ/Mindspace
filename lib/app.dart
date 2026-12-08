@@ -8,21 +8,20 @@ import 'core/theme/app_dimensions.dart';
 import 'core/theme/app_theme.dart';
 import 'features/profile/providers/settings_provider.dart';
 
-/// Root Mindspace application widget with smooth Light/Dark/System theme switching.
 class MindspaceApp extends ConsumerWidget {
   const MindspaceApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
-    final settings = ref.watch(settingsProvider);
+    final themeMode = ref.watch(settingsProvider.select((s) => s.themeMode));
 
     return MaterialApp.router(
       title: AppStrings.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: settings.themeMode,
+      themeMode: themeMode,
       themeAnimationDuration: AppDimensions.transition(context),
       themeAnimationCurve: Curves.easeInOut,
       routerConfig: router,

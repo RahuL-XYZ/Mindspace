@@ -7,7 +7,6 @@ import '../../../../core/widgets/mood_face_icon.dart';
 import '../../../mood/data/models/mood_entry.dart';
 import '../../data/onboarding_pages.dart';
 
-/// Custom-painted, theme-adaptive animated illustration for each onboarding page.
 class OnboardingIllustration extends StatefulWidget {
   const OnboardingIllustration({
     super.key,
@@ -29,13 +28,22 @@ class _OnboardingIllustrationState extends State<OnboardingIllustration>
   @override
   void initState() {
     super.initState();
-    _controller =
-        AnimationController(
-          vsync: this,
-          duration: _durationForType(widget.type),
-        )..repeat(
-          reverse: widget.type != OnboardingIllustrationType.moodConstellation,
-        );
+    _controller = AnimationController(
+      vsync: this,
+      duration: _durationForType(widget.type),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 0.5;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(
+        reverse: widget.type != OnboardingIllustrationType.moodConstellation,
+      );
+    }
   }
 
   Duration _durationForType(OnboardingIllustrationType type) {
@@ -58,29 +66,12 @@ class _OnboardingIllustrationState extends State<OnboardingIllustration>
   @override
   Widget build(BuildContext context) {
     final colors = context.mindspaceColors;
-    return SizedBox(
-      width: 260,
-      height: 260,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Soft ambient backdrop halo
-          Container(
-            width: 240,
-            height: 240,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  widget.accentColor.withValues(alpha: 0.24),
-                  colors.surfaceElevated.withValues(alpha: 0.08),
-                  Colors.transparent,
-                ],
-                stops: const [0.0, 0.65, 1.0],
-              ),
-            ),
-          ),
-          AnimatedBuilder(
+    return RepaintBoundary(
+      child: SizedBox(
+        width: 260,
+        height: 260,
+        child: Center(
+          child: AnimatedBuilder(
             animation: _controller,
             builder: (context, _) {
               switch (widget.type) {
@@ -93,7 +84,7 @@ class _OnboardingIllustrationState extends State<OnboardingIllustration>
               }
             },
           ),
-        ],
+        ),
       ),
     );
   }
@@ -112,13 +103,6 @@ class _OnboardingIllustrationState extends State<OnboardingIllustration>
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: widget.accentColor,
-            boxShadow: [
-              BoxShadow(
-                color: widget.accentColor.withValues(alpha: 0.4),
-                blurRadius: 24,
-                spreadRadius: 2,
-              ),
-            ],
           ),
           child: const Icon(
             Icons.air_rounded,
@@ -179,13 +163,6 @@ class _OnboardingIllustrationState extends State<OnboardingIllustration>
               shape: BoxShape.circle,
               color: colors.surface,
               border: Border.all(color: colors.border),
-              boxShadow: [
-                BoxShadow(
-                  color: colors.textPrimary.withValues(alpha: 0.07),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: Icon(
               Icons.favorite_rounded,
@@ -243,7 +220,6 @@ class _GrowthSproutPainter extends CustomPainter {
     final cx = size.width / 2;
     final baseY = size.height * 0.78;
 
-    // Ground mound
     final moundPaint = Paint()
       ..color = accentColor.withValues(alpha: 0.25)
       ..style = PaintingStyle.fill;
@@ -256,7 +232,6 @@ class _GrowthSproutPainter extends CustomPainter {
     canvas.translate(cx, baseY);
     canvas.rotate(sway);
 
-    // Stem
     final stemPaint = Paint()
       ..color = accentColor
       ..strokeWidth = 6
@@ -268,7 +243,6 @@ class _GrowthSproutPainter extends CustomPainter {
       ..quadraticBezierTo(-8, -48, 0, -96);
     canvas.drawPath(stemPath, stemPaint);
 
-    // Left leaf
     final leafPaint = Paint()
       ..color = accentColor
       ..style = PaintingStyle.fill;
@@ -279,14 +253,12 @@ class _GrowthSproutPainter extends CustomPainter {
       ..quadraticBezierTo(-16, -96, -2, -52);
     canvas.drawPath(leftLeaf, leafPaint);
 
-    // Right leaf
     final rightLeaf = Path()
       ..moveTo(2, -74)
       ..quadraticBezierTo(58, -102, 50, -132)
       ..quadraticBezierTo(14, -118, 2, -74);
     canvas.drawPath(rightLeaf, leafPaint);
 
-    // Leaf vein highlights
     final veinPaint = Paint()
       ..color = surfaceColor.withValues(alpha: 0.6)
       ..strokeWidth = 2.2
@@ -295,7 +267,6 @@ class _GrowthSproutPainter extends CustomPainter {
     canvas.drawLine(const Offset(-4, -56), const Offset(-38, -94), veinPaint);
     canvas.drawLine(const Offset(4, -78), const Offset(36, -116), veinPaint);
 
-    // Floating seed/sparkle dots
     final dotPaint = Paint()
       ..color = accentColor.withValues(alpha: 0.4 + pulse * 0.4)
       ..style = PaintingStyle.fill;
@@ -310,5 +281,6 @@ class _GrowthSproutPainter extends CustomPainter {
   bool shouldRepaint(covariant _GrowthSproutPainter oldDelegate) =>
       oldDelegate.sway != sway ||
       oldDelegate.pulse != pulse ||
-      oldDelegate.accentColor != accentColor;
+      oldDelegate.accentColor != accentColor ||
+      oldDelegate.surfaceColor != surfaceColor;
 }

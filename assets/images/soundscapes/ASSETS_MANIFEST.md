@@ -1,6 +1,6 @@
 # Soundscapes Asset Manifest
 
-Flutter bundles all eight JPEGs and all eight MP3s through the directory entries in `pubspec.yaml`. The Soundscapes catalog points to these assets and the player opens the selected MP3 on demand for offline playback in the installed app.
+Flutter bundles all eight JPEGs and all eight MP3s through the asset entries in `pubspec.yaml`. The Soundscapes catalog points to these assets and the player opens the selected MP3 on demand for offline playback in the installed app.
 
 ## Image Assets (`assets/images/soundscapes/`)
 Recommended format: **WebP** or **JPEG** (1080×1920 px portrait, 9:16 aspect ratio, < 400 KB each, royalty-free / licensed).

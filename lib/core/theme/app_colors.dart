@@ -57,7 +57,6 @@ class MindspaceColors extends ThemeExtension<MindspaceColors> {
 
   Color get surfaceVariant => surfaceElevated;
   Color get inkButton => primary;
-  Color get inkButtonForeground => onPrimary;
 
   static const light = MindspaceColors(
     background: Color(0xFFF6F7F2),

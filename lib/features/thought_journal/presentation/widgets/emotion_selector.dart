@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_spacing.dart';
+
+import '../../../../core/theme/app_dimensions.dart';
 import '../../data/models/thought_entry.dart';
 
 /// Color-coded chip selector for [ThoughtEmotion].
@@ -16,8 +17,8 @@ class EmotionSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
+      spacing: AppDimensions.sm,
+      runSpacing: AppDimensions.sm,
       children: ThoughtEmotion.values.map((emotion) {
         final isSelected = emotion == selected;
         return ChoiceChip(

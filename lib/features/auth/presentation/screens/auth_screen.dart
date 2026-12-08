@@ -43,46 +43,47 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final auth = ref.read(authControllerProvider.notifier);
+    final isSignUp = _isSignUp;
 
     bool ok;
-    if (_isSignUp) {
+    if (isSignUp) {
+      final name = _nameController.text.trim();
       ok = await auth.signUpWithEmail(
-        name: _nameController.text,
+        name: name,
         email: _emailController.text,
         password: _passwordController.text,
       );
-      if (ok && _nameController.text.trim().isNotEmpty) {
-        await ref
-            .read(settingsProvider.notifier)
-            .setUserName(_nameController.text.trim());
+      if (ok && mounted && name.isNotEmpty) {
+        await ref.read(settingsProvider.notifier).setUserName(name);
       }
     } else {
       ok = await auth.signInWithEmail(
         email: _emailController.text,
         password: _passwordController.text,
       );
-      final user = ref.read(firebaseAuthProvider).currentUser;
-      if (ok && user?.displayName != null && user!.displayName!.isNotEmpty) {
-        await ref
-            .read(settingsProvider.notifier)
-            .setUserName(user.displayName!);
+      if (ok && mounted) {
+        final name = ref.read(firebaseAuthProvider).currentUser?.displayName;
+        if (name != null && name.isNotEmpty) {
+          await ref.read(settingsProvider.notifier).setUserName(name);
+        }
       }
     }
 
     if (ok && mounted) {
-      // Save FCM token for this user and trigger initial two-way cloud sync.
-      await ref.read(notificationServiceProvider).syncFcmTokenForCurrentUser();
-      final synced = await ref.read(syncControllerProvider.notifier).syncNow();
+      final (_, synced) = await (
+        ref.read(notificationServiceProvider).syncFcmTokenForCurrentUser(),
+        ref.read(syncControllerProvider.notifier).syncNow(),
+      ).wait;
       if (mounted) {
         context.pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               synced
-                  ? (_isSignUp
+                  ? (isSignUp
                         ? 'Account created and synced.'
                         : 'Signed in and synced.')
-                  : (_isSignUp
+                  : (isSignUp
                         ? 'Account created. See Profile for sync status.'
                         : 'Signed in. See Profile for sync status.'),
             ),

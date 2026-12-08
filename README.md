@@ -10,6 +10,7 @@ A local-first personal mental wellness app built with Flutter. Track your mood, 
 - **Calm Your Mind**: Animated breathing exercises (Box, 4-7-8, Slow, Custom), 5-4-3-2-1 sensory grounding, and a mindful pause timer.
 - **Habits & Sleep Tracker**: Daily habit streaks alongside bedtime/wake-time logging and sleep-vs-mood comparisons.
 - **Insights**: Mood distribution, 7-day/period mood trends, top emotions, and trigger frequency charts.
+- **Soundscapes & Reminders**: Offline ambient audio with a sleep timer, plus optional check-in reminders.
 - **Optional Cloud Sync**: Sign in with Email/Password to back up and sync entries with Cloud Firestore while keeping local Hive storage primary.
 
 ## Tech Stack
@@ -18,8 +19,8 @@ A local-first personal mental wellness app built with Flutter. Track your mood, 
 - **Riverpod** for state management
 - **GoRouter** for declarative routing and one-time onboarding guard
 - **Hive** + **SharedPreferences** for offline-first local storage
-- **Firebase Auth** & **Cloud Firestore** for optional online backup and sync
-- **fl_chart** & **flutter_animate** for charts and exercise animations
+- **Firebase Auth**, **Cloud Firestore**, and **Firebase Cloud Messaging** for accounts, sync, and push updates
+- **fl_chart** for charts, Flutter animations for exercises, and **just_audio** with **audio_service** for playback
 
 ## Getting Started
 
@@ -28,12 +29,12 @@ A local-first personal mental wellness app built with Flutter. Track your mood, 
    flutter pub get
    ```
 
-2. **Configure Firebase (optional, required for Cloud Sync)**
+2. **Configure Firebase**
    `lib/firebase_options.dart` and `android/app/google-services.json` are excluded from version control. Generate them for your Firebase project using the FlutterFire CLI:
    ```bash
    flutterfire configure
    ```
-   Then enable **Email/Password** authentication and deploy [firestore.rules](firestore.rules) to your Firestore database.
+   The current entry point initializes Firebase at startup. Cloud sync is optional for users. To enable it for your Firebase project, turn on **Email/Password** authentication and deploy the [Firestore rules](firestore.rules).
 
 3. **Run the app**
    ```bash

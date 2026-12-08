@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_app_bar.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_content.dart';
-import '../../../../core/widgets/custom_text_field.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../data/models/journal_entry.dart';
 import '../../providers/journal_provider.dart';
 
@@ -168,14 +168,14 @@ class _JournalFormScreenState extends ConsumerState<JournalFormScreen> {
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.xl),
+            padding: const EdgeInsets.all(AppDimensions.xl),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 InkWell(
                   onTap: _pickDate,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
                   child: InputDecorator(
                     decoration: const InputDecoration(
                       labelText: 'Date',
@@ -184,8 +184,8 @@ class _JournalFormScreenState extends ConsumerState<JournalFormScreen> {
                     child: Text(AppDateUtils.formatFullDate(_entryDate)),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xl),
-                CustomTextField(
+                const SizedBox(height: AppDimensions.xl),
+                AppTextField(
                   controller: _contentController,
                   label: "Today's Reflection",
                   hint: 'Write freely about your day...',
@@ -194,7 +194,7 @@ class _JournalFormScreenState extends ConsumerState<JournalFormScreen> {
                   validator: (v) =>
                       AppValidators.requiredField(v, label: 'Reflection'),
                 ),
-                const SizedBox(height: AppSpacing.xl),
+                const SizedBox(height: AppDimensions.xl),
                 Card(
                   child: ExpansionTile(
                     initiallyExpanded: isEditing,
@@ -202,53 +202,53 @@ class _JournalFormScreenState extends ConsumerState<JournalFormScreen> {
                     title: const Text('Guided reflection'),
                     subtitle: const Text('Optional prompts'),
                     childrenPadding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
+                      AppDimensions.lg,
                       0,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
+                      AppDimensions.lg,
+                      AppDimensions.lg,
                     ),
                     children: [
-                      CustomTextField(
+                      AppTextField(
                         controller: _highlightsController,
                         label: 'What went well today?',
                         hint: 'Even small moments count...',
                         minLines: 2,
                         maxLines: 4,
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      CustomTextField(
+                      const SizedBox(height: AppDimensions.lg),
+                      AppTextField(
                         controller: _challengesController,
                         label: 'What made me uncomfortable?',
                         hint: 'Moments of friction or tension...',
                         minLines: 2,
                         maxLines: 4,
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      CustomTextField(
+                      const SizedBox(height: AppDimensions.lg),
+                      AppTextField(
                         controller: _gratitudeController,
                         label: 'What am I grateful for?',
                         hint: 'People, moments, or small comforts...',
                         minLines: 2,
                         maxLines: 4,
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      CustomTextField(
+                      const SizedBox(height: AppDimensions.lg),
+                      AppTextField(
                         controller: _lessonsController,
                         label: 'What did I learn today?',
                         hint: 'About yourself or the world...',
                         minLines: 2,
                         maxLines: 4,
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      CustomTextField(
+                      const SizedBox(height: AppDimensions.lg),
+                      AppTextField(
                         controller: _botheringController,
                         label: 'What is bothering my mind?',
                         hint: 'Put it on paper so you can rest...',
                         minLines: 2,
                         maxLines: 4,
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      CustomTextField(
+                      const SizedBox(height: AppDimensions.lg),
+                      AppTextField(
                         controller: _tomorrowController,
                         label: 'What can I improve tomorrow?',
                         hint: 'One gentle intention for tomorrow...',
@@ -258,14 +258,14 @@ class _JournalFormScreenState extends ConsumerState<JournalFormScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xxl),
+                const SizedBox(height: AppDimensions.xxl),
                 AppButton(
                   label: isEditing ? 'Update Entry' : 'Save Entry',
                   isLoading: _saving,
                   loadingLabel: 'Saving...',
                   onPressed: _save,
                 ),
-                const SizedBox(height: AppSpacing.xxl),
+                const SizedBox(height: AppDimensions.xxl),
               ],
             ),
           ),

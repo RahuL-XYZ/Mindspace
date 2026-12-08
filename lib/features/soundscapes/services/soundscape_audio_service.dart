@@ -294,7 +294,7 @@ class JustAudioSoundscapeEngine implements SoundscapeAudioEngine {
             isLoading: false,
             isPlaying: false,
             errorMessage: () =>
-                'Audio file missing (${sound.audioAsset}). Add the asset listed in ASSETS_MANIFEST.md to enable playback.',
+                'This sound is unavailable in this installation of Mindspace.',
           ),
         );
         return;

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../data/onboarding_pages.dart';
 import 'onboarding_illustration.dart';
@@ -28,7 +27,7 @@ class OnboardingPageView extends StatelessWidget {
     final accent = page.accentColorBuilder(colors);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.xl),
       child: Column(
         children: [
           if (!keyboardOpen)
@@ -57,7 +56,7 @@ class OnboardingPageView extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.start,
                 children: [
-                  const SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: AppDimensions.sm),
                   Text(
                     page.title,
                     textAlign: TextAlign.center,
@@ -65,7 +64,7 @@ class OnboardingPageView extends StatelessWidget {
                       color: colors.textPrimary,
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.md),
+                  const SizedBox(height: AppDimensions.md),
                   Text(
                     page.subtitle,
                     textAlign: TextAlign.center,
@@ -75,7 +74,7 @@ class OnboardingPageView extends StatelessWidget {
                     ),
                   ),
                   if (nameController != null) ...[
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppDimensions.lg),
                     AppTextField(
                       controller: nameController!,
                       hint: 'What should we call you? (optional)',

@@ -46,7 +46,6 @@ class SoundscapeCard extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               SoundscapeArtwork(soundscape: soundscape),
-              // Subtle gradient overlay for crisp text readability.
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -72,9 +71,7 @@ class SoundscapeCard extends StatelessWidget {
                   ),
                 ),
               Padding(
-                padding: EdgeInsets.all(
-                  compact ? AppDimensions.md : AppDimensions.md,
-                ),
+                padding: const EdgeInsets.all(AppDimensions.md),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -111,8 +108,8 @@ class SoundscapeCard extends StatelessWidget {
                             child: InkWell(
                               onTap: onFavouriteTap,
                               child: SizedBox(
-                                width: 36,
-                                height: 36,
+                                width: AppDimensions.minTouchTarget,
+                                height: AppDimensions.minTouchTarget,
                                 child: Icon(
                                   soundscape.isFavourite
                                       ? Icons.favorite_rounded
@@ -172,8 +169,8 @@ class SoundscapeCard extends StatelessWidget {
                             child: InkWell(
                               onTap: onPlayTap,
                               child: SizedBox(
-                                width: 40,
-                                height: 40,
+                                width: AppDimensions.minTouchTarget,
+                                height: AppDimensions.minTouchTarget,
                                 child: isLoading
                                     ? const Padding(
                                         padding: EdgeInsets.all(10),

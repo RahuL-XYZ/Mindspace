@@ -26,8 +26,6 @@ import '../../features/thought_journal/presentation/screens/thought_detail_scree
 import '../../features/thought_journal/presentation/screens/thought_form_screen.dart';
 import '../widgets/bottom_nav_shell.dart';
 
-final _rootNavigatorKey = GlobalKey<NavigatorState>();
-
 class _OnboardingRefreshNotifier extends ChangeNotifier {
   _OnboardingRefreshNotifier(Ref ref) {
     ref.listen<bool>(
@@ -38,11 +36,11 @@ class _OnboardingRefreshNotifier extends ChangeNotifier {
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final rootNavigatorKey = GlobalKey<NavigatorState>();
   final refreshNotifier = _OnboardingRefreshNotifier(ref);
-  ref.onDispose(refreshNotifier.dispose);
 
-  return GoRouter(
-    navigatorKey: _rootNavigatorKey,
+  final router = GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: '/',
     refreshListenable: refreshNotifier,
     redirect: (context, state) {
@@ -106,107 +104,112 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/onboarding',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const OnboardingScreen(),
       ),
       GoRoute(
         path: '/auth',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const AuthScreen(),
       ),
       GoRoute(
         path: '/mood/history',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const MoodHistoryScreen(),
       ),
       GoRoute(
         path: '/sleep',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const SleepTrackerScreen(),
       ),
       GoRoute(
         path: '/habits',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const HabitsScreen(),
       ),
       GoRoute(
         path: '/exercises/breathing',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const BreathingExerciseScreen(),
       ),
       GoRoute(
         path: '/exercises/grounding',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const GroundingExerciseScreen(),
       ),
       GoRoute(
         path: '/exercises/reframe',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const ThoughtReframeScreen(),
       ),
       GoRoute(
         path: '/exercises/pause',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const MindfulPauseScreen(),
       ),
       GoRoute(
         path: '/soundscapes',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const SoundscapesScreen(),
       ),
       GoRoute(
         path: '/soundscapes/player',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) =>
             SoundscapePlayerScreen(soundId: state.uri.queryParameters['id']),
       ),
       GoRoute(
         path: '/profile/notifications',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const NotificationSettingsScreen(),
       ),
       GoRoute(
         path: '/journal/quick',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) =>
             const ThoughtFormScreen(isQuickCapture: true),
       ),
       GoRoute(
         path: '/journal/new',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const ThoughtFormScreen(),
       ),
       GoRoute(
         path: '/journal/thought/:id',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) =>
             ThoughtDetailScreen(thoughtId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/journal/thought/:id/edit',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) =>
             ThoughtFormScreen(thoughtId: state.pathParameters['id']),
       ),
       GoRoute(
         path: '/journal/daily/new',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => JournalFormScreen(
           initialPrompt: state.uri.queryParameters['prompt'],
         ),
       ),
       GoRoute(
         path: '/journal/daily/:id',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) =>
             JournalDetailScreen(entryId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/journal/daily/:id/edit',
-        parentNavigatorKey: _rootNavigatorKey,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) =>
             JournalFormScreen(entryId: state.pathParameters['id']),
       ),
     ],
   );
+  ref.onDispose(() {
+    router.dispose();
+    refreshNotifier.dispose();
+  });
+  return router;
 });

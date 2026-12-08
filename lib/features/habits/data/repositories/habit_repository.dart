@@ -1,4 +1,5 @@
 import 'package:hive/hive.dart';
+
 import '../../../../core/database/hive_database.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../models/habit.dart';
@@ -6,11 +7,9 @@ import '../models/habit_completion.dart';
 
 /// Repository managing [Habit] definitions and [HabitCompletion] records.
 class HabitRepository {
-  HabitRepository({
-    Box<Habit>? habitBox,
-    Box<HabitCompletion>? completionBox,
-  })  : _habitBox = habitBox ?? HiveDatabase.habitBox,
-        _completionBox = completionBox ?? HiveDatabase.habitCompletionBox;
+  HabitRepository({Box<Habit>? habitBox, Box<HabitCompletion>? completionBox})
+    : _habitBox = habitBox ?? HiveDatabase.habitBox,
+      _completionBox = completionBox ?? HiveDatabase.habitCompletionBox;
 
   final Box<Habit> _habitBox;
   final Box<HabitCompletion> _completionBox;
@@ -42,23 +41,21 @@ class HabitRepository {
         .where((c) => c.habitId == id)
         .map((c) => c.id)
         .toList();
-    for (final key in orphanKeys) {
-      await _completionBox.delete(key);
-    }
+    await _completionBox.deleteAll(orphanKeys);
   }
 
   Future<void> seedDefaultHabits() async {
     if (_habitBox.isNotEmpty) return;
     final now = DateTime.now();
-    for (var i = 0; i < defaultHabitNames.length; i++) {
-      final habit = Habit(
-        id: 'default_habit_$i',
-        name: defaultHabitNames[i],
-        isActive: true,
-        createdAt: now.add(Duration(milliseconds: i)),
-      );
-      await _habitBox.put(habit.id, habit);
-    }
+    await _habitBox.putAll({
+      for (final (index, name) in defaultHabitNames.indexed)
+        'default_habit_$index': Habit(
+          id: 'default_habit_$index',
+          name: name,
+          isActive: true,
+          createdAt: now.add(Duration(milliseconds: index)),
+        ),
+    });
   }
 
   List<HabitCompletion> getAllCompletions() {
@@ -77,7 +74,10 @@ class HabitRepository {
     return _completionBox.get(key)?.isCompleted ?? false;
   }
 
-  Future<HabitCompletion> toggleCompletion(String habitId, DateTime date) async {
+  Future<HabitCompletion> toggleCompletion(
+    String habitId,
+    DateTime date,
+  ) async {
     final normalized = AppDateUtils.dateOnly(date);
     final key = completionKey(habitId, normalized);
     final existing = _completionBox.get(key);
@@ -96,19 +96,16 @@ class HabitRepository {
     final today = AppDateUtils.dateOnly(referenceDate ?? DateTime.now());
     var cursor = isCompletedOn(habitId, today)
         ? today
-        : today.subtract(const Duration(days: 1));
+        : DateTime(today.year, today.month, today.day - 1);
     var streak = 0;
     while (isCompletedOn(habitId, cursor)) {
       streak++;
-      cursor = cursor.subtract(const Duration(days: 1));
+      cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
     }
     return streak;
   }
 
   Future<void> clear() async {
-    await Future.wait([
-      _habitBox.clear(),
-      _completionBox.clear(),
-    ]);
+    await Future.wait([_habitBox.clear(), _completionBox.clear()]);
   }
 }

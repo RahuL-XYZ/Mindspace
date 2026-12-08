@@ -44,21 +44,27 @@ flutter_launcher_icons:
   adaptive_icon_background: "#E1D3C6"
   adaptive_icon_foreground: "assets/images/app_logo_icon.png"
 
-# For information on the generic Dart part of this file, see the
-# following page: https://dart.dev/tools/pub/pubspec
-
-# The following section is specific to Flutter packages.
 flutter:
-
-  # The following line ensures that the Material Icons font is
-  # included with your application, so that you can use the icons in
-  # the material Icons class.
   uses-material-design: true
 
   assets:
-    - assets/images/
-    - assets/images/soundscapes/
-    - assets/audio/soundscapes/
+    - assets/images/app_logo_wordmark.png
+    - assets/images/soundscapes/crackling_fire.jpg
+    - assets/images/soundscapes/flowing_river.jpg
+    - assets/images/soundscapes/forest_rain.jpg
+    - assets/images/soundscapes/gentle_wind.jpg
+    - assets/images/soundscapes/morning_birds.jpg
+    - assets/images/soundscapes/night_forest.jpg
+    - assets/images/soundscapes/ocean_waves.jpg
+    - assets/images/soundscapes/thunderstorm.jpg
+    - assets/audio/soundscapes/crackling_fire.mp3
+    - assets/audio/soundscapes/flowing_river.mp3
+    - assets/audio/soundscapes/forest_rain.mp3
+    - assets/audio/soundscapes/gentle_wind.mp3
+    - assets/audio/soundscapes/morning_birds.mp3
+    - assets/audio/soundscapes/night_forest.mp3
+    - assets/audio/soundscapes/ocean_waves.mp3
+    - assets/audio/soundscapes/thunderstorm.mp3
     - assets/fonts/Manrope-OFL.txt
 
   fonts:

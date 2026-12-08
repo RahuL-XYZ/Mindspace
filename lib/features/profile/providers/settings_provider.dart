@@ -17,8 +17,6 @@ class SettingsState {
   final String userName;
   final bool hasCompletedOnboarding;
 
-  bool get hasUserName => userName.trim().isNotEmpty;
-
   SettingsState copyWith({
     ThemeMode? themeMode,
     String? userName,

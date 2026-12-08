@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -9,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+
 import '../../features/profile/providers/notification_settings_provider.dart';
 
 /// Top-level background handler required by Firebase Cloud Messaging.
@@ -29,7 +32,8 @@ class NotificationService {
   static const String _remindersChannelName = 'Wellness Reminders';
   static const String _pushChannelId = 'mindspace_push';
   static const String _pushChannelName = 'Mindspace Updates';
-  static const String broadcastTopic = 'mindspace_all';
+  static const _broadcastTopic = 'mindspace_all';
+  static const _requestTimeout = Duration(seconds: 10);
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -70,8 +74,10 @@ class NotificationService {
 
       await _plugin.initialize(settings: settings);
 
-      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       await androidPlugin?.createNotificationChannel(
         const AndroidNotificationChannel(
           _remindersChannelId,
@@ -92,8 +98,8 @@ class NotificationService {
       _initialized = true;
     } on MissingPluginException {
       // Safe no-op in unit/widget tests without platform channels.
-    } catch (e) {
-      debugPrint('NotificationService.initLocal error: $e');
+    } catch (_) {
+      if (kDebugMode) debugPrint('Could not initialize local notifications.');
     }
   }
 
@@ -101,13 +107,17 @@ class NotificationService {
   Future<bool> requestPermissions() async {
     await initLocal();
     try {
-      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
-      final androidGranted =
-          await androidPlugin?.requestNotificationsPermission();
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      final androidGranted = await androidPlugin
+          ?.requestNotificationsPermission();
 
-      final iosPlugin = _plugin.resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin>();
+      final iosPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
       final iosGranted = await iosPlugin?.requestPermissions(
         alert: true,
         badge: true,
@@ -143,9 +153,10 @@ class NotificationService {
       }
 
       final isWeekly = pref.id == 'weekly_review';
-      final scheduledDate = isWeekly
-          ? _nextSundayAt(pref.hour, pref.minute)
-          : _nextDailyAt(pref.hour, pref.minute);
+      final scheduledDate = nextScheduledOccurrence(
+        pref,
+        from: tz.TZDateTime.now(tz.local),
+      );
 
       await _plugin.zonedSchedule(
         id: id,
@@ -170,8 +181,8 @@ class NotificationService {
       );
     } on MissingPluginException {
       // Safe no-op in tests.
-    } catch (e) {
-      debugPrint('NotificationService.syncReminder error: $e');
+    } catch (_) {
+      if (kDebugMode) debugPrint('Could not update a scheduled reminder.');
     }
   }
 
@@ -203,6 +214,8 @@ class NotificationService {
       );
     } on MissingPluginException {
       // Safe no-op in tests.
+    } catch (_) {
+      if (kDebugMode) debugPrint('Could not display a notification.');
     }
   }
 
@@ -213,92 +226,99 @@ class NotificationService {
 
     try {
       await initLocal();
-      await requestPermissions();
       final messaging = FirebaseMessaging.instance;
 
-      // Subscribe all devices to the broadcast topic for admin panel notifications.
-      await messaging.subscribeToTopic(broadcastTopic);
-
-      // Save current token for the signed-in user (if any) and listen for refreshes.
-      await syncFcmTokenForCurrentUser();
       messaging.onTokenRefresh.listen((token) {
-        if (kDebugMode) {
-          debugPrint('FCM Token (refreshed): $token');
+        final uid = FirebaseAuth.instance.currentUser?.uid;
+        if (uid != null) {
+          unawaited(_saveTokenForUser(token, uid));
         }
-        _saveTokenForUser(token);
       });
 
-      // Render foreground FCM messages as visible notifications.
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        final title = message.notification?.title ??
-            (message.data['title'] as String?) ??
-            'Mindspace';
-        final body = message.notification?.body ??
-            (message.data['body'] as String?) ??
-            '';
+        final dataTitle = message.data['title'];
+        final dataBody = message.data['body'];
+        final route = message.data['route'];
+        final title =
+            message.notification?.title ??
+            (dataTitle is String ? dataTitle : 'Mindspace');
+        final body =
+            message.notification?.body ?? (dataBody is String ? dataBody : '');
         if (body.isNotEmpty || message.notification != null) {
-          showNotification(
-            id: message.hashCode,
-            title: title,
-            body: body,
-            payload: message.data['route'] as String?,
+          unawaited(
+            showNotification(
+              id: message.hashCode,
+              title: title,
+              body: body,
+              payload: route is String ? route : null,
+            ),
           );
         }
       });
-    } catch (e) {
-      debugPrint('NotificationService.initPushMessaging error: $e');
+
+      await requestPermissions();
+      await Future.wait([
+        messaging.subscribeToTopic(_broadcastTopic).timeout(_requestTimeout),
+        syncFcmTokenForCurrentUser(),
+      ]);
+    } catch (_) {
+      if (kDebugMode) debugPrint('Could not complete push notification setup.');
     }
   }
 
   /// Saves the device's FCM token to `users/{uid}` in Firestore when signed in.
   Future<void> syncFcmTokenForCurrentUser() async {
     if (Firebase.apps.isEmpty) return;
-    try {
-      final token = await FirebaseMessaging.instance.getToken();
-      if (token != null && token.isNotEmpty) {
-        if (kDebugMode) {
-          debugPrint('FCM Token: $token');
-        }
-        await _saveTokenForUser(token);
-      }
-    } catch (e) {
-      debugPrint('NotificationService.syncFcmToken error: $e');
-    }
-  }
-
-  Future<void> _saveTokenForUser(String token) async {
-    if (Firebase.apps.isEmpty) return;
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
     try {
-      await FirebaseFirestore.instance.collection('users').doc(uid).set(
-        {
-          'fcmToken': token,
-          'fcmUpdatedAtMs': DateTime.now().millisecondsSinceEpoch,
-          'platform': defaultTargetPlatform.name,
-        },
-        SetOptions(merge: true),
+      final token = await FirebaseMessaging.instance.getToken().timeout(
+        _requestTimeout,
       );
-    } catch (e) {
-      debugPrint('NotificationService._saveTokenForUser error: $e');
+      if (token != null && token.isNotEmpty) {
+        await _saveTokenForUser(token, uid);
+      }
+    } catch (_) {
+      if (kDebugMode) debugPrint('Could not retrieve push registration.');
     }
   }
 
-  tz.TZDateTime _nextDailyAt(int hour, int minute) {
-    final now = tz.TZDateTime.now(tz.local);
-    var scheduled =
-        tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
-    if (!scheduled.isAfter(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
+  Future<void> _saveTokenForUser(String token, String uid) async {
+    if (FirebaseAuth.instance.currentUser?.uid != uid) return;
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .set({
+            'fcmToken': token,
+            'fcmUpdatedAtMs': DateTime.now().millisecondsSinceEpoch,
+            'platform': defaultTargetPlatform.name,
+          }, SetOptions(merge: true))
+          .timeout(_requestTimeout);
+    } catch (_) {
+      if (kDebugMode) debugPrint('Could not save push registration.');
     }
-    return scheduled;
   }
 
-  tz.TZDateTime _nextSundayAt(int hour, int minute) {
-    var scheduled = _nextDailyAt(hour, minute);
-    while (scheduled.weekday != DateTime.sunday) {
-      scheduled = scheduled.add(const Duration(days: 1));
-    }
-    return scheduled;
+  @visibleForTesting
+  static tz.TZDateTime nextScheduledOccurrence(
+    ReminderPreference reminder, {
+    required tz.TZDateTime from,
+  }) {
+    final weekly = reminder.id == 'weekly_review';
+    final daysUntilReminder = weekly ? DateTime.sunday - from.weekday : 0;
+    tz.TZDateTime atReminderTime(int daysAhead) => tz.TZDateTime(
+      from.location,
+      from.year,
+      from.month,
+      from.day + daysAhead,
+      reminder.hour,
+      reminder.minute,
+    );
+
+    final candidate = atReminderTime(daysUntilReminder);
+    return candidate.isAfter(from)
+        ? candidate
+        : atReminderTime(daysUntilReminder + (weekly ? 7 : 1));
   }
 }
