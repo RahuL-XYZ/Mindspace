@@ -4,13 +4,14 @@ import '../../../../core/widgets/mood_score_chart.dart';
 import '../../../mood/data/models/mood_entry.dart';
 
 class WeeklyMoodChart extends StatelessWidget {
-  const WeeklyMoodChart({super.key, required this.entries});
+  const WeeklyMoodChart({super.key, required this.entries, this.end});
 
   final List<MoodEntry> entries;
+  final DateTime? end;
 
   @override
   Widget build(BuildContext context) {
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = DateUtils.dateOnly(end ?? DateTime.now());
     final start = DateTime(today.year, today.month, today.day - 6);
     final totals = <DateTime, int>{};
     final counts = <DateTime, int>{};

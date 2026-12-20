@@ -14,7 +14,12 @@ class BottomNavShell extends StatelessWidget {
     AppNavDestination(
       icon: Icons.home_outlined,
       selectedIcon: Icons.home_rounded,
-      label: 'Home',
+      label: 'Today',
+    ),
+    AppNavDestination(
+      icon: Icons.checklist_outlined,
+      selectedIcon: Icons.checklist_rounded,
+      label: 'Track',
     ),
     AppNavDestination(
       icon: Icons.menu_book_outlined,
@@ -25,11 +30,6 @@ class BottomNavShell extends StatelessWidget {
       icon: Icons.bar_chart_outlined,
       selectedIcon: Icons.bar_chart_rounded,
       label: 'Insights',
-    ),
-    AppNavDestination(
-      icon: Icons.spa_outlined,
-      selectedIcon: Icons.spa_rounded,
-      label: 'Calm',
     ),
     AppNavDestination(
       icon: Icons.person_outline_rounded,

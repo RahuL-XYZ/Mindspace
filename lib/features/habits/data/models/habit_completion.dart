@@ -1,5 +1,7 @@
 import 'package:hive/hive.dart';
 
+enum HabitDayOverride { skipped, rest, cleared }
+
 /// Daily completion record for a [Habit].
 class HabitCompletion {
   HabitCompletion({
@@ -7,12 +9,16 @@ class HabitCompletion {
     required this.habitId,
     required this.date,
     required this.isCompleted,
+    this.value,
+    this.dayOverride,
   });
 
   final String id;
   final String habitId;
   final DateTime date;
   final bool isCompleted;
+  final double? value;
+  final HabitDayOverride? dayOverride;
 
   HabitCompletion copyWith({
     String? id,
@@ -25,6 +31,8 @@ class HabitCompletion {
       habitId: habitId ?? this.habitId,
       date: date ?? this.date,
       isCompleted: isCompleted ?? this.isCompleted,
+      value: value,
+      dayOverride: dayOverride,
     );
   }
 }
@@ -45,13 +53,17 @@ class HabitCompletionAdapter extends TypeAdapter<HabitCompletion> {
       habitId: fields[1] as String,
       date: fields[2] as DateTime,
       isCompleted: fields[3] as bool? ?? false,
+      value: (fields[4] as num?)?.toDouble(),
+      dayOverride: fields[5] == null
+          ? null
+          : HabitDayOverride.values.byName(fields[5] as String),
     );
   }
 
   @override
   void write(BinaryWriter writer, HabitCompletion obj) {
     writer
-      ..writeByte(4)
+      ..writeByte(6)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -59,6 +71,10 @@ class HabitCompletionAdapter extends TypeAdapter<HabitCompletion> {
       ..writeByte(2)
       ..write(obj.date)
       ..writeByte(3)
-      ..write(obj.isCompleted);
+      ..write(obj.isCompleted)
+      ..writeByte(4)
+      ..write(obj.value)
+      ..writeByte(5)
+      ..write(obj.dayOverride?.name);
   }
 }

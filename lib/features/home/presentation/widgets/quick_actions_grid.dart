@@ -7,7 +7,9 @@ import '../../../../core/widgets/adaptive_card_grid.dart';
 import '../../../../core/widgets/app_card.dart';
 
 class QuickActionsGrid extends StatelessWidget {
-  const QuickActionsGrid({super.key});
+  const QuickActionsGrid({super.key, required this.day});
+
+  final String day;
 
   @override
   Widget build(BuildContext context) {
@@ -19,21 +21,21 @@ class QuickActionsGrid extends StatelessWidget {
           label: 'Capture Thought',
           accent: colors.accentOchre,
           subtitle: 'Make a quick note',
-          onTap: () => context.push('/journal/quick'),
+          onTap: () => context.push('/journal/quick?day=$day'),
         ),
         _ActionCard(
           icon: Icons.edit_note_outlined,
           label: 'Write Journal',
           accent: colors.accentCoral,
           subtitle: 'Reflect on your day',
-          onTap: () => context.push('/journal/daily/new'),
+          onTap: () => context.push('/journal/daily/new?day=$day'),
         ),
         _ActionCard(
           icon: Icons.air_rounded,
           label: 'Breathe',
           accent: colors.accentBlue,
           subtitle: 'Explore calm exercises',
-          onTap: () => context.go('/exercises'),
+          onTap: () => context.push('/exercises'),
         ),
         _ActionCard(
           icon: Icons.bar_chart_rounded,

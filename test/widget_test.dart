@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +29,7 @@ void main() {
     await Hive.openBox<Habit>(HiveDatabase.habitBoxName);
     await Hive.openBox<HabitCompletion>(HiveDatabase.habitCompletionBoxName);
     await Hive.openBox<SleepEntry>(HiveDatabase.sleepBoxName);
+    await HiveDatabase.openLifeBoxes();
   });
 
   tearDownAll(() async {
@@ -37,18 +39,15 @@ void main() {
     }
   });
 
-  testWidgets('ThemeMode switches and persists via SettingsNotifier',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({
-      'mindspace_onboarding_done': true,
-    });
+  testWidgets('ThemeMode switches and persists via SettingsNotifier', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'mindspace_onboarding_done': true});
     final prefs = await SharedPreferences.getInstance();
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-        ],
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
         child: const MindspaceApp(),
       ),
     );

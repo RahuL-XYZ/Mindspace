@@ -302,6 +302,27 @@ class ProfileScreen extends ConsumerWidget {
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => context.push('/profile/notifications'),
                   ),
+                  ListTile(
+                    leading: Icon(Icons.tune_rounded, color: colors.primary),
+                    title: const Text('Daily preferences'),
+                    subtitle: const Text(
+                      'Today sections and check-in questions',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/profile/daily'),
+                  ),
+                  ListTile(
+                    leading: Icon(
+                      Icons.import_export_rounded,
+                      color: colors.primary,
+                    ),
+                    title: const Text('Backup & integrations'),
+                    subtitle: const Text(
+                      'Export JSON/CSV, restore, and privacy controls',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/profile/integrations'),
+                  ),
                 ],
               ),
             ),

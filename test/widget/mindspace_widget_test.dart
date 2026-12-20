@@ -12,6 +12,8 @@ import 'package:mindspace/features/auth/presentation/screens/auth_screen.dart';
 import 'package:mindspace/features/sync/data/firestore_sync_service.dart';
 import 'package:mindspace/features/sync/providers/sync_provider.dart';
 import 'package:mindspace/core/database/hive_database.dart';
+import 'package:mindspace/features/day/data/life_day.dart';
+import 'package:mindspace/features/day/data/life_day_repository.dart';
 import 'package:mindspace/core/widgets/mood_selector.dart';
 import 'package:mindspace/core/widgets/app_bottom_navigation.dart';
 import 'package:mindspace/features/habits/data/models/habit.dart';
@@ -37,6 +39,7 @@ void main() {
     await Hive.openBox<Habit>(HiveDatabase.habitBoxName);
     await Hive.openBox<HabitCompletion>(HiveDatabase.habitCompletionBoxName);
     await Hive.openBox<SleepEntry>(HiveDatabase.sleepBoxName);
+    await HiveDatabase.openLifeBoxes();
   });
 
   tearDownAll(() async {
@@ -100,9 +103,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No insights for this period'), findsOneWidget);
 
+    await _openTab(tester, 'Track');
+    expect(find.text('Life categories'), findsOneWidget);
+    await _openTab(tester, 'Today');
+    await tester.ensureVisible(find.text('Calm'));
     await tester.tap(find.text('Calm'));
     await tester.pumpAndSettle();
     expect(find.text('Calm Your Mind'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
@@ -155,7 +164,7 @@ void main() {
       for (final (tab, heading) in [
         ('Journal', 'Thought Journal'),
         ('Insights', 'No insights for this period'),
-        ('Calm', 'Calm Your Mind'),
+        ('Track', 'Life categories'),
         ('Profile', 'Profile & Settings'),
       ]) {
         await _openTab(tester, tab);
@@ -171,7 +180,7 @@ void main() {
         tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
         ThemeMode.dark,
       );
-      await _openTab(tester, 'Home');
+      await _openTab(tester, 'Today');
       expect(tester.takeException(), isNull);
     },
   );
@@ -235,6 +244,123 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.runAsync(() => HiveDatabase.moodBox.clear());
   });
+
+  testWidgets(
+    'Today logs water, records a local habit, and reopens the same day in Calendar',
+    (tester) async {
+      tester.view.physicalSize = const Size(450, 950);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final prefs = await _onboardedPreferences();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: const MindspaceApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final today = AppDateUtils.dayKey(DateTime.now());
+      final addWater = find.text('Add 250 mL water');
+      await tester.ensureVisible(addWater);
+      await tester.pumpAndSettle();
+      await _tapAndWrite(tester, addWater, HiveDatabase.lifeDayBox);
+      expect(
+        LifeDayRepository(HiveDatabase.lifeDayBox).read(today).waterMl,
+        250,
+      );
+
+      await _openTab(tester, 'Track');
+      await tester.tap(find.text('All habits'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add Habit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).first, 'Read a page');
+      final save = find.text('Save habit');
+      await tester.pumpAndSettle();
+      await _tapAndWrite(tester, save, HiveDatabase.localHabitBox);
+      expect(
+        HiveDatabase.habitBox.values.where(
+          (habit) => habit.name == 'Read a page',
+        ),
+        isEmpty,
+      );
+      final checkbox = find.descendant(
+        of: find
+            .ancestor(
+              of: find.text('Read a page'),
+              matching: find.byType(ListTile),
+            )
+            .first,
+        matching: find.byType(Checkbox),
+      );
+      await _tapAndWrite(
+        tester,
+        checkbox,
+        HiveDatabase.localHabitCompletionBox,
+      );
+      expect(
+        HiveDatabase.localHabitCompletionBox.values.single.isCompleted,
+        isTrue,
+      );
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
+      await _openTab(tester, 'Today');
+      await tester.ensureVisible(find.text('Life Calendar'));
+      await tester.tap(find.text('Life Calendar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Day'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 of 1 completed'), findsOneWidget);
+      expect(find.text('Water · 250 mL'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.runAsync(() async {
+        await HiveDatabase.localHabitCompletionBox.clear();
+        await HiveDatabase.localHabitBox.clear();
+        await HiveDatabase.lifeDayBox.clear();
+      });
+    },
+  );
+
+  testWidgets(
+    'Morning draft and evening completion persist after reopening Today',
+    (tester) async {
+      final prefs = await _onboardedPreferences();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: const MindspaceApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final today = AppDateUtils.dayKey(DateTime.now());
+      final morning = find.text('Morning check-in');
+      await tester.ensureVisible(morning);
+      await tester.tap(morning);
+      await tester.pumpAndSettle();
+      final draft = find.text('Save draft');
+      await tester.scrollUntilVisible(draft, 350);
+      await tester.pumpAndSettle();
+      await _tapAndWrite(tester, draft, HiveDatabase.lifeDayBox);
+      expect(find.text('Continue draft'), findsOneWidget);
+
+      final evening = find.text('Evening check-in');
+      await tester.ensureVisible(evening);
+      await tester.tap(evening);
+      await tester.pumpAndSettle();
+      final complete = find.text('Complete check-in');
+      await tester.scrollUntilVisible(complete, 350);
+      await tester.pumpAndSettle();
+      await _tapAndWrite(tester, complete, HiveDatabase.lifeDayBox);
+      final day = LifeDayRepository(HiveDatabase.lifeDayBox).read(today);
+      expect(day.checkIn(CheckInPeriod.morning).started, isTrue);
+      expect(day.checkIn(CheckInPeriod.morning).completed, isFalse);
+      expect(day.checkIn(CheckInPeriod.evening).completed, isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.runAsync(() => HiveDatabase.lifeDayBox.clear());
+    },
+  );
 
   testWidgets('Journal creates, edits, and searches an entry', (tester) async {
     tester.view.physicalSize = const Size(400, 880);
@@ -402,6 +528,9 @@ class _TestSyncService implements FirestoreSyncService {
 
   @override
   bool get isSignedIn => false;
+
+  @override
+  String? get currentUserId => null;
 
   @override
   Future<void> syncAll() async {

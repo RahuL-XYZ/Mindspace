@@ -5,12 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/database/hive_database.dart';
+import '../../day/providers/life_day_provider.dart';
+import '../../habits/data/repositories/habit_repository.dart';
 import '../../habits/providers/habits_provider.dart';
 import '../../habits/providers/sleep_provider.dart';
 import '../../journal/providers/journal_provider.dart';
 import '../../mood/providers/mood_provider.dart';
 import '../../profile/providers/settings_provider.dart';
 import '../../thought_journal/providers/thought_provider.dart';
+import '../../wellness/providers/wellness_provider.dart';
+import '../../life_finance/providers/finance_provider.dart';
+import '../../productivity/providers/productivity_provider.dart';
+import '../data/account_isolation_guard.dart';
 import '../data/firestore_sync_service.dart';
 
 class SyncState {
@@ -34,7 +40,7 @@ final firestoreSyncServiceProvider = Provider<FirestoreSyncService>((ref) {
     moodRepository: ref.watch(moodRepositoryProvider),
     thoughtRepository: ref.watch(thoughtRepositoryProvider),
     journalRepository: ref.watch(journalRepositoryProvider),
-    habitRepository: ref.watch(habitRepositoryProvider),
+    habitRepository: HabitRepository(),
     sleepRepository: ref.watch(sleepRepositoryProvider),
   );
 });
@@ -52,10 +58,36 @@ class SyncController extends Notifier<SyncState> {
     return _track(_performFullSync);
   }
 
+  bool _blocksCrossAccount(FirestoreSyncService service) {
+    final prefs = ref.read(sharedPreferencesProvider);
+    final result = AccountIsolationGuard.evaluate(
+      recordedOwnerUid: prefs.getString(
+        AccountIsolationGuard.prefsKeyLastOwnerUid,
+      ),
+      activeUid: service.currentUserId,
+    );
+    return result.isMismatch;
+  }
+
   Future<bool> _performFullSync() async {
+    final service = ref.read(firestoreSyncServiceProvider);
+    if (_blocksCrossAccount(service)) {
+      state = state.copyWith(
+        isSyncing: false,
+        error:
+            'Local data belongs to a different account. Delete local data before syncing this account.',
+      );
+      return false;
+    }
     state = state.copyWith(isSyncing: true, error: null);
     try {
-      await ref.read(firestoreSyncServiceProvider).syncAll();
+      await service.syncAll();
+      final uid = service.currentUserId;
+      if (uid != null && uid.isNotEmpty) {
+        await ref
+            .read(sharedPreferencesProvider)
+            .setString(AccountIsolationGuard.prefsKeyLastOwnerUid, uid);
+      }
       _refreshEntries(ref);
       state = SyncState(lastSyncedAt: DateTime.now());
       return true;
@@ -71,7 +103,8 @@ class SyncController extends Notifier<SyncState> {
   void runInBackground(Future<void> Function(FirestoreSyncService) action) {
     final service = ref.read(firestoreSyncServiceProvider);
     if (!service.isSignedIn ||
-        ref.read(personalDataDeletionProvider).blocksSync) {
+        ref.read(personalDataDeletionProvider).blocksSync ||
+        _blocksCrossAccount(service)) {
       return;
     }
     unawaited(
@@ -184,8 +217,26 @@ class PersonalDataDeletionController extends Notifier<PersonalDataDeletion> {
 
       stage = _EraseStage.local;
       try {
-        await HiveDatabase.clearAllData();
+        await ref
+            .read(lifeDayRepositoryProvider)
+            .duringErase(
+              () => ref
+                  .read(wellnessRepositoryProvider)
+                  .duringErase(
+                    () => ref
+                        .read(productivityRepositoryProvider)
+                        .duringErase(
+                          () => ref
+                              .read(financeRepositoryProvider)
+                              .duringErase(HiveDatabase.clearAllData),
+                        ),
+                  ),
+            );
       } finally {
+        ref.read(lifeDayRevisionProvider.notifier).state++;
+        ref.read(wellnessRevisionProvider.notifier).state++;
+        ref.read(productivityRevisionProvider.notifier).state++;
+        ref.read(financeRevisionProvider.notifier).state++;
         _refreshEntries(ref);
         ref.read(thoughtFilterProvider.notifier).reset();
         ref.read(journalSearchQueryProvider.notifier).state = '';
@@ -193,6 +244,7 @@ class PersonalDataDeletionController extends Notifier<PersonalDataDeletion> {
       }
 
       stage = _EraseStage.recordCompletion;
+      await prefs.remove(AccountIsolationGuard.prefsKeyLastOwnerUid);
       if (!await prefs.setString(_key, _completed)) {
         throw StateError('Could not persist the deletion outcome.');
       }

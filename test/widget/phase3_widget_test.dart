@@ -32,6 +32,7 @@ void main() {
     await Hive.openBox<Habit>(HiveDatabase.habitBoxName);
     await Hive.openBox<HabitCompletion>(HiveDatabase.habitCompletionBoxName);
     await Hive.openBox<SleepEntry>(HiveDatabase.sleepBoxName);
+    await HiveDatabase.openLifeBoxes();
   });
 
   tearDownAll(() async {

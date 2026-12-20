@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/widgets/adaptive_card_grid.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/choice_filter_row.dart';
@@ -12,6 +13,7 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/wellness_illustration.dart';
 import '../../../soundscapes/presentation/widgets/soundscape_card.dart';
+import '../../../soundscapes/presentation/widgets/soundscape_mini_player.dart';
 import '../../../soundscapes/providers/soundscapes_provider.dart';
 import '../../providers/exercises_provider.dart';
 
@@ -65,15 +67,33 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     final hasResults = previewSounds.isNotEmpty || exercises.isNotEmpty;
 
     return Scaffold(
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: SoundscapeMiniPlayer(),
+      ),
       body: SafeArea(
         bottom: false,
         child: ListView(
           padding: AppDimensions.pagePadding,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
-            Semantics(
-              header: true,
-              child: Text('Calm Your Mind', style: text.headlineMedium),
+            Row(
+              children: [
+                if (Navigator.of(context).canPop()) ...[
+                  AppCircleIconButton(
+                    tooltip: 'Back',
+                    icon: Icons.arrow_back_rounded,
+                    onTap: () => Navigator.of(context).maybePop(),
+                  ),
+                  const SizedBox(width: AppDimensions.sm),
+                ],
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text('Calm Your Mind', style: text.headlineMedium),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: AppDimensions.lg),
             AppSearchBar(

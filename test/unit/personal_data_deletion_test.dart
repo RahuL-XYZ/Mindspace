@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:mindspace/core/database/hive_database.dart';
+import 'package:mindspace/features/day/data/life_day.dart';
 import 'package:mindspace/features/habits/data/models/habit.dart';
 import 'package:mindspace/features/habits/data/models/habit_completion.dart';
 import 'package:mindspace/features/habits/data/models/sleep_entry.dart';
@@ -36,6 +37,7 @@ void main() {
       Hive.openBox<Habit>(HiveDatabase.habitBoxName),
       Hive.openBox<HabitCompletion>(HiveDatabase.habitCompletionBoxName),
       Hive.openBox<SleepEntry>(HiveDatabase.sleepBoxName),
+      HiveDatabase.openLifeBoxes(),
     ]);
   }
 
@@ -122,6 +124,35 @@ void main() {
           date: date,
         ),
       ),
+      HiveDatabase.localHabitBox.put(
+        'only_here',
+        Habit(id: 'only_here', name: 'Local habit', createdAt: date),
+      ),
+      HiveDatabase.localHabitCompletionBox.put(
+        'only_here_20250102',
+        HabitCompletion(
+          id: 'only_here_20250102',
+          habitId: 'only_here',
+          date: date,
+          isCompleted: true,
+        ),
+      ),
+      HiveDatabase.lifeDayBox.put(
+        '2025-01-02',
+        const LifeDay(events: {'fixture': 'Local event'}).toMap(),
+      ),
+      HiveDatabase.wellnessBox.put(
+        'goals',
+        const {'version': 1, 'hydrationTargetMl': 3000},
+      ),
+      HiveDatabase.productivityBox.put(
+        'timer:active',
+        {'version': 1, 'kind': 'focus', 'label': 'Deep', 'totalSeconds': 60, 'remainingSecondsAtSave': 60, 'status': 'idle', 'updatedAt': date},
+      ),
+      HiveDatabase.financeBox.put(
+        'pref:currency',
+        const {'version': 1, 'code': 'INR'},
+      ),
     ]);
   });
 
@@ -142,35 +173,38 @@ void main() {
     HiveDatabase.habitBox.length,
     HiveDatabase.habitCompletionBox.length,
     HiveDatabase.sleepBox.length,
+    HiveDatabase.localHabitBox.length,
+    HiveDatabase.localHabitCompletionBox.length,
+    HiveDatabase.lifeDayBox.length,
+    HiveDatabase.wellnessBox.length,
+    HiveDatabase.productivityBox.length,
+    HiveDatabase.financeBox.length,
   ];
 
-  test(
-    'local erase clears all six boxes and stays cleared across a restart',
-    () async {
-      expect(container.read(moodListProvider), hasLength(1));
-      container.read(journalSearchQueryProvider.notifier).state =
-          'private search';
-      expect(await erase(null), 'Wellness data deleted from this device.');
-      expect(localCounts(), everyElement(0));
-      expect(container.read(moodListProvider), isEmpty);
-      expect(container.read(journalSearchQueryProvider), isEmpty);
-      expect(cloud.erasures, isEmpty);
-      expect(prefs.getString('mindspace_user_name'), 'Fixture name');
-      expect(prefs.getBool('unrelated_setting'), isTrue);
+  test('local erase clears legacy and daily-life boxes and stays cleared across a restart', () async {
+    expect(container.read(moodListProvider), hasLength(1));
+    container.read(journalSearchQueryProvider.notifier).state =
+        'private search';
+    expect(await erase(null), 'Wellness data deleted from this device.');
+    expect(localCounts(), everyElement(0));
+    expect(container.read(moodListProvider), isEmpty);
+    expect(container.read(journalSearchQueryProvider), isEmpty);
+    expect(cloud.erasures, isEmpty);
+    expect(prefs.getString('mindspace_user_name'), 'Fixture name');
+    expect(prefs.getBool('unrelated_setting'), isTrue);
 
-      container.dispose();
-      await Hive.close();
-      await openBoxes();
-      await prefs.reload();
-      container = newContainer();
-      expect(localCounts(), everyElement(0));
-      expect(
-        PersonalDataDeletionController.shouldSeedDefaultHabits(prefs),
-        isFalse,
-      );
-      expect(container.read(personalDataDeletionProvider).blocksSync, isFalse);
-    },
-  );
+    container.dispose();
+    await Hive.close();
+    await openBoxes();
+    await prefs.reload();
+    container = newContainer();
+    expect(localCounts(), everyElement(0));
+    expect(
+      PersonalDataDeletionController.shouldSeedDefaultHabits(prefs),
+      isFalse,
+    );
+    expect(container.read(personalDataDeletionProvider).blocksSync, isFalse);
+  });
 
   test('cloud erase drains active sync, prevents duplicates, and isolates the owner', () async {
     cloud.uid = 'owner';

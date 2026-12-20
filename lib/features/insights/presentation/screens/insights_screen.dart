@@ -86,6 +86,13 @@ class InsightsScreen extends ConsumerWidget {
                   ),
                 ),
                 AppCircleIconButton(
+                  icon: Icons.assessment_outlined,
+                  size: 40,
+                  tooltip: 'Life Reports',
+                  onTap: () => context.push('/insights/reports'),
+                ),
+                const SizedBox(width: AppDimensions.sm),
+                AppCircleIconButton(
                   icon: Icons.bedtime_outlined,
                   size: 40,
                   tooltip: 'Sleep Tracker',
@@ -101,6 +108,11 @@ class InsightsScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: AppDimensions.lg),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: const Text('Life Calendar'),
+              onPressed: () => context.push('/calendar'),
+            ),
             DateRangeSelector(
               selected: selectedRange,
               customRange: customRange,

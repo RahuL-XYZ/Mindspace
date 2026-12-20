@@ -26,4 +26,26 @@ abstract final class AppDateUtils {
 
   static DateTime dateOnly(DateTime date) =>
       DateTime(date.year, date.month, date.day);
+
+  static DateTime addDays(DateTime date, int days) =>
+      DateTime(date.year, date.month, date.day + days);
+
+  static String dayKey(DateTime date) {
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '${date.year.toString().padLeft(4, '0')}-$month-$day';
+  }
+
+  static DateTime? parseDay(String? value) {
+    if (value == null) return null;
+    final date = DateTime.tryParse(value);
+    return date != null && dayKey(date) == value ? dateOnly(date) : null;
+  }
+
+  static DateTime entryTime(DateTime day) {
+    final now = DateTime.now();
+    return isSameDay(now, day)
+        ? now
+        : DateTime(day.year, day.month, day.day, 12);
+  }
 }

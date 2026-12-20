@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -27,6 +25,7 @@ Future<void> main() async {
 
   final notificationService = NotificationService();
   await notificationService.initLocal();
+  await notificationService.initPushMessaging();
 
   runApp(
     ProviderScope(
@@ -37,7 +36,4 @@ Future<void> main() async {
       child: const MindspaceApp(),
     ),
   );
-
-  // Push registration can wait for connectivity while the app runs offline.
-  unawaited(notificationService.initPushMessaging());
 }

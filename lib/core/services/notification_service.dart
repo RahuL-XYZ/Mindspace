@@ -111,28 +111,34 @@ class NotificationService {
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >();
-      final androidGranted = await androidPlugin
-          ?.requestNotificationsPermission();
+      if (androidPlugin != null) {
+        return await androidPlugin.requestNotificationsPermission() ?? true;
+      }
 
       final iosPlugin = _plugin
           .resolvePlatformSpecificImplementation<
             IOSFlutterLocalNotificationsPlugin
           >();
-      final iosGranted = await iosPlugin?.requestPermissions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
+      if (iosPlugin != null) {
+        return await iosPlugin.requestPermissions(
+              alert: true,
+              badge: true,
+              sound: true,
+            ) ??
+            true;
+      }
 
       if (Firebase.apps.isNotEmpty) {
-        await FirebaseMessaging.instance.requestPermission(
+        final settings = await FirebaseMessaging.instance.requestPermission(
           alert: true,
           badge: true,
           sound: true,
         );
+        return settings.authorizationStatus == AuthorizationStatus.authorized ||
+            settings.authorizationStatus == AuthorizationStatus.provisional;
       }
 
-      return androidGranted ?? iosGranted ?? true;
+      return true;
     } on MissingPluginException {
       return true;
     } catch (_) {
@@ -256,7 +262,7 @@ class NotificationService {
         }
       });
 
-      await requestPermissions();
+      if (!await requestPermissions()) return;
       await Future.wait([
         messaging.subscribeToTopic(_broadcastTopic).timeout(_requestTimeout),
         syncFcmTokenForCurrentUser(),
@@ -298,6 +304,14 @@ class NotificationService {
     } catch (_) {
       if (kDebugMode) debugPrint('Could not save push registration.');
     }
+  }
+
+  DateTime? upcomingOccurrence(ReminderPreference reminder, DateTime now) {
+    if (!_initialized || !reminder.enabled) return null;
+    return nextScheduledOccurrence(
+      reminder,
+      from: tz.TZDateTime.from(now, tz.local),
+    );
   }
 
   @visibleForTesting

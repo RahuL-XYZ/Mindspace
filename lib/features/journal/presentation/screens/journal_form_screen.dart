@@ -15,10 +15,16 @@ import '../../providers/journal_provider.dart';
 
 /// Daily Journal form with guided reflection prompts.
 class JournalFormScreen extends ConsumerStatefulWidget {
-  const JournalFormScreen({super.key, this.entryId, this.initialPrompt});
+  const JournalFormScreen({
+    super.key,
+    this.entryId,
+    this.initialPrompt,
+    this.day,
+  });
 
   final String? entryId;
   final String? initialPrompt;
+  final DateTime? day;
 
   @override
   ConsumerState<JournalFormScreen> createState() => _JournalFormScreenState();
@@ -41,7 +47,9 @@ class _JournalFormScreenState extends ConsumerState<JournalFormScreen> {
   @override
   void initState() {
     super.initState();
-    _entryDate = DateTime.now();
+    _entryDate = widget.day == null
+        ? DateTime.now()
+        : AppDateUtils.entryTime(widget.day!);
 
     if (widget.entryId != null) {
       final found = ref

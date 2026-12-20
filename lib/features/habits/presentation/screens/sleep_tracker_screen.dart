@@ -11,12 +11,17 @@ import '../../../../core/widgets/adaptive_card_grid.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../mood/providers/mood_provider.dart';
+import '../../../wellness/data/wellness_models.dart';
+import '../../../wellness/providers/wellness_provider.dart';
 import '../../data/models/sleep_entry.dart';
 import '../../providers/sleep_provider.dart';
 
 /// Sleep Tracker screen with entry form, trends chart, mood comparison, and history.
 class SleepTrackerScreen extends ConsumerStatefulWidget {
-  const SleepTrackerScreen({super.key});
+  const SleepTrackerScreen({super.key, this.day, this.entryId});
+
+  final DateTime? day;
+  final String? entryId;
 
   @override
   ConsumerState<SleepTrackerScreen> createState() => _SleepTrackerScreenState();
@@ -26,7 +31,28 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
   TimeOfDay _sleepTime = const TimeOfDay(hour: 23, minute: 0);
   TimeOfDay _wakeTime = const TimeOfDay(hour: 7, minute: 0);
   int _quality = 4;
+  int _interruptions = 0;
   bool _saving = false;
+  SleepEntry? _editing;
+  late DateTime _day;
+
+  @override
+  void initState() {
+    super.initState();
+    final id = widget.entryId;
+    _editing = id == null
+        ? null
+        : ref.read(sleepRepositoryProvider).getById(id);
+    final entry = _editing;
+    _day = entry?.date ?? widget.day ?? DateTime.now();
+    if (entry != null) {
+      _sleepTime = TimeOfDay.fromDateTime(entry.sleepTime);
+      _wakeTime = TimeOfDay.fromDateTime(entry.wakeTime);
+      _quality = entry.quality;
+      final meta = ref.read(wellnessRepositoryProvider).getSleepMetadata(entry.id);
+      if (meta != null) _interruptions = meta.interruptions;
+    }
+  }
 
   ({DateTime sleep, DateTime wake}) _sleepWindow(DateTime date) {
     DateTime onDay(int day, TimeOfDay time) =>
@@ -40,7 +66,7 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
   }
 
   double get _previewDuration {
-    final window = _sleepWindow(DateTime.now());
+    final window = _sleepWindow(_day);
     return SleepEntry.calculateDurationHours(window.sleep, window.wake);
   }
 
@@ -63,18 +89,53 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
   Future<void> _saveSleep() async {
     if (_saving) return;
     setState(() => _saving = true);
-    final now = DateTime.now();
-    final window = _sleepWindow(now);
+    final window = _sleepWindow(_day);
     var message = 'Sleep log saved.';
     try {
-      await ref
-          .read(sleepListProvider.notifier)
-          .addSleep(
+      final notifier = ref.read(sleepListProvider.notifier);
+      final editing = _editing;
+      if (editing == null) {
+        _editing = await notifier.addSleep(
+          sleepTime: window.sleep,
+          wakeTime: window.wake,
+          quality: _quality,
+          date: _day,
+        );
+        if (widget.day == null) _editing = null;
+        final saved = _editing;
+        if (saved != null) {
+          await updateWellness(
+            ref,
+            (repo) => repo.saveSleepMetadata(
+              SleepMetadata(
+                sleepEntryId: saved.id,
+                interruptions: _interruptions,
+              ),
+            ),
+          );
+        }
+      } else {
+        await notifier.saveEntry(
+          editing.copyWith(
             sleepTime: window.sleep,
             wakeTime: window.wake,
+            duration: SleepEntry.calculateDurationHours(
+              window.sleep,
+              window.wake,
+            ),
             quality: _quality,
-            date: now,
-          );
+          ),
+        );
+        await updateWellness(
+          ref,
+          (repo) => repo.saveSleepMetadata(
+            SleepMetadata(
+              sleepEntryId: editing.id,
+              interruptions: _interruptions,
+            ),
+          ),
+        );
+      }
     } catch (_) {
       message = 'Could not save the sleep log. Please try again.';
     }
@@ -109,6 +170,8 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
 
     final recent = entries.take(7).toList().reversed.toList();
     final colors = context.mindspaceColors;
+    final sleepGoal = ref.watch(wellnessGoalsProvider).sleepTargetHours;
+    final sleepSummary = ref.watch(sleepSummaryProvider);
 
     return Container(
       decoration: AppDecorations.screenBackdrop(colors),
@@ -119,6 +182,41 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
           child: ListView(
             padding: const EdgeInsets.all(AppDimensions.xl),
             children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppDimensions.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '7-Day Consistency',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => _editSleepGoal(sleepGoal),
+                            child: Text(
+                              'Goal: ${sleepGoal.toStringAsFixed(1)}h',
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppDimensions.xs),
+                      Text(
+                        sleepSummary.count == 0
+                            ? 'No sleep logged in the last 7 days.'
+                            : 'Avg ${sleepSummary.averageHours!.toStringAsFixed(1)} hrs · '
+                              '${sleepSummary.nightsMeetingGoal}/${sleepSummary.count} nights met goal',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppDimensions.md),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(AppDimensions.lg),
@@ -168,6 +266,31 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
                                 ),
                               );
                             }),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppDimensions.xs),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Interruptions: $_interruptions',
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Decrease interruptions',
+                            onPressed: _interruptions > 0
+                                ? () => setState(() => _interruptions--)
+                                : null,
+                            icon: const Icon(Icons.remove_circle_outline),
+                          ),
+                          IconButton(
+                            tooltip: 'Increase interruptions',
+                            onPressed: _interruptions < 50
+                                ? () => setState(() => _interruptions++)
+                                : null,
+                            icon: const Icon(Icons.add_circle_outline),
                           ),
                         ],
                       ),
@@ -341,6 +464,10 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
                             await ref
                                 .read(sleepListProvider.notifier)
                                 .deleteEntry(e.id);
+                            await updateWellness(
+                              ref,
+                              (repo) => repo.deleteSleepMetadata(e.id),
+                            );
                           }
                         },
                       ),
@@ -352,5 +479,51 @@ class _SleepTrackerScreenState extends ConsumerState<SleepTrackerScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _editSleepGoal(double current) async {
+    var selected = current;
+    final saved = await showDialog<double>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Sleep goal (hours)'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${selected.toStringAsFixed(1)} hours',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              Slider(
+                value: selected.clamp(4.0, 12.0),
+                min: 4.0,
+                max: 12.0,
+                divisions: 16,
+                label: '${selected.toStringAsFixed(1)}h',
+                onChanged: (value) => setDialogState(() => selected = value),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, selected),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved != null) {
+      final goals = ref.read(wellnessGoalsProvider);
+      await updateWellness(
+        ref,
+        (repo) => repo.saveGoals(goals.copyWith(sleepTargetHours: saved)),
+      );
+    }
   }
 }

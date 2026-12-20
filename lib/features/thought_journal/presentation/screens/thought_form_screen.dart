@@ -23,10 +23,12 @@ class ThoughtFormScreen extends ConsumerStatefulWidget {
     super.key,
     this.thoughtId,
     this.isQuickCapture = false,
+    this.day,
   });
 
   final String? thoughtId;
   final bool isQuickCapture;
+  final DateTime? day;
 
   @override
   ConsumerState<ThoughtFormScreen> createState() => _ThoughtFormScreenState();
@@ -56,7 +58,9 @@ class _ThoughtFormScreenState extends ConsumerState<ThoughtFormScreen> {
   @override
   void initState() {
     super.initState();
-    _entryDateTime = DateTime.now();
+    _entryDateTime = widget.day == null
+        ? DateTime.now()
+        : AppDateUtils.entryTime(widget.day!);
     _showReframeSection = !widget.isQuickCapture;
 
     if (widget.thoughtId != null) {

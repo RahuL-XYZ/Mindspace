@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
+import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/mood_selector.dart';
 import '../../../thought_journal/data/models/thought_entry.dart';
@@ -11,18 +12,26 @@ import '../../providers/mood_provider.dart';
 
 /// Modal bottom sheet to record a detailed mood check-in with emotions & note.
 class MoodCheckinSheet extends ConsumerStatefulWidget {
-  const MoodCheckinSheet({super.key, this.initialMood});
+  const MoodCheckinSheet({super.key, this.initialMood, this.day, this.entry});
 
   final MoodLevel? initialMood;
+  final DateTime? day;
+  final MoodEntry? entry;
 
-  static Future<void> show(BuildContext context, {MoodLevel? initialMood}) {
+  static Future<void> show(
+    BuildContext context, {
+    MoodLevel? initialMood,
+    DateTime? day,
+    MoodEntry? entry,
+  }) {
     return showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => MoodCheckinSheet(initialMood: initialMood),
+      builder: (_) =>
+          MoodCheckinSheet(initialMood: initialMood, day: day, entry: entry),
     );
   }
 
@@ -40,7 +49,13 @@ class _MoodCheckinSheetState extends ConsumerState<MoodCheckinSheet> {
   @override
   void initState() {
     super.initState();
-    _selectedMood = widget.initialMood ?? MoodLevel.okay;
+    final entry = widget.entry;
+    _selectedMood = entry?.mood ?? widget.initialMood ?? MoodLevel.okay;
+    if (entry != null) {
+      _selectedEmotions.addAll(entry.emotionIndices);
+      _noteController.text = entry.note ?? '';
+      _intensity = entry.intensity.toDouble();
+    }
   }
 
   @override
@@ -50,16 +65,35 @@ class _MoodCheckinSheetState extends ConsumerState<MoodCheckinSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     setState(() => _saving = true);
     try {
-      await ref
-          .read(moodListProvider.notifier)
-          .addMood(
-            mood: _selectedMood,
+      final notifier = ref.read(moodListProvider.notifier);
+      final entry = widget.entry;
+      if (entry == null) {
+        await notifier.addMood(
+          mood: _selectedMood,
+          emotionIndices: _selectedEmotions.toList(),
+          note: _noteController.text,
+          intensity: _intensity.round(),
+          createdAt: widget.day == null
+              ? null
+              : AppDateUtils.entryTime(widget.day!),
+        );
+      } else {
+        await notifier.updateMood(
+          MoodEntry(
+            id: entry.id,
+            moodIndex: _selectedMood.storageIndex,
             emotionIndices: _selectedEmotions.toList(),
-            note: _noteController.text,
+            note: _noteController.text.trim().isEmpty
+                ? null
+                : _noteController.text.trim(),
             intensity: _intensity.round(),
-          );
+            createdAt: entry.createdAt,
+          ),
+        );
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _saving = false);

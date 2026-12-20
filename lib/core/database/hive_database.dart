@@ -16,6 +16,12 @@ abstract final class HiveDatabase {
   static const String habitBoxName = 'habits';
   static const String habitCompletionBoxName = 'habit_completions';
   static const String sleepBoxName = 'sleep_entries';
+  static const String localHabitBoxName = 'life_habits_v1';
+  static const String localHabitCompletionBoxName = 'life_habit_entries_v1';
+  static const String lifeDayBoxName = 'life_days_v1';
+  static const String wellnessBoxName = 'life_wellness_v1';
+  static const String productivityBoxName = 'life_productivity_v1';
+  static const String financeBoxName = 'life_finance_v1';
 
   static Future<void> init({bool seedDefaultHabits = true}) async {
     await Hive.initFlutter();
@@ -27,8 +33,20 @@ abstract final class HiveDatabase {
       Hive.openBox<Habit>(habitBoxName),
       Hive.openBox<HabitCompletion>(habitCompletionBoxName),
       Hive.openBox<SleepEntry>(sleepBoxName),
+      openLifeBoxes(),
     ]);
     if (seedDefaultHabits) await HabitRepository().seedDefaultHabits();
+  }
+
+  static Future<void> openLifeBoxes() async {
+    await Future.wait([
+      Hive.openBox<Habit>(localHabitBoxName),
+      Hive.openBox<HabitCompletion>(localHabitCompletionBoxName),
+      Hive.openBox<Map>(lifeDayBoxName),
+      Hive.openBox<Map>(wellnessBoxName),
+      Hive.openBox<Map>(productivityBoxName),
+      Hive.openBox<Map>(financeBoxName),
+    ]);
   }
 
   static void registerAdapters() {
@@ -61,6 +79,13 @@ abstract final class HiveDatabase {
   static Box<HabitCompletion> get habitCompletionBox =>
       Hive.box<HabitCompletion>(habitCompletionBoxName);
   static Box<SleepEntry> get sleepBox => Hive.box<SleepEntry>(sleepBoxName);
+  static Box<Habit> get localHabitBox => Hive.box<Habit>(localHabitBoxName);
+  static Box<HabitCompletion> get localHabitCompletionBox =>
+      Hive.box<HabitCompletion>(localHabitCompletionBoxName);
+  static Box<Map> get lifeDayBox => Hive.box<Map>(lifeDayBoxName);
+  static Box<Map> get wellnessBox => Hive.box<Map>(wellnessBoxName);
+  static Box<Map> get productivityBox => Hive.box<Map>(productivityBoxName);
+  static Box<Map> get financeBox => Hive.box<Map>(financeBoxName);
 
   static Future<void> clearAllData() async {
     await Future.wait([
@@ -70,6 +95,12 @@ abstract final class HiveDatabase {
       habitBox.clear(),
       habitCompletionBox.clear(),
       sleepBox.clear(),
+      localHabitBox.clear(),
+      localHabitCompletionBox.clear(),
+      lifeDayBox.clear(),
+      wellnessBox.clear(),
+      productivityBox.clear(),
+      financeBox.clear(),
     ]);
   }
 }
