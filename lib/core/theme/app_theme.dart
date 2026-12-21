@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
 import 'app_dimensions.dart';
@@ -16,9 +17,13 @@ abstract final class AppTheme {
       primaryContainer: colors.primarySoft,
       onPrimaryContainer: colors.textPrimary,
       secondary: colors.secondary,
-      onSecondary: const Color(0xFF101914),
-      secondaryContainer: colors.secondarySoft,
+      onSecondary: colors.onSecondary,
+      secondaryContainer: colors.primarySoft,
       onSecondaryContainer: colors.textPrimary,
+      tertiary: colors.secondary,
+      onTertiary: colors.onSecondary,
+      tertiaryContainer: colors.secondarySoft,
+      onTertiaryContainer: colors.textPrimary,
       error: colors.error,
       onError: colors.onError,
       surface: colors.surface,
@@ -50,6 +55,20 @@ abstract final class AppTheme {
       );
     }
 
+    final interactionOverlay = WidgetStateProperty.resolveWith<Color?>((
+      states,
+    ) {
+      if (states.contains(WidgetState.disabled)) return null;
+      if (states.contains(WidgetState.focused) ||
+          states.contains(WidgetState.pressed)) {
+        return colors.primary.withValues(alpha: 0.14);
+      }
+      if (states.contains(WidgetState.hovered)) {
+        return colors.primary.withValues(alpha: 0.08);
+      }
+      return null;
+    });
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -60,16 +79,42 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: colors.background,
       dividerColor: colors.border,
       disabledColor: colors.textDisabled,
+      focusColor: colors.primary.withValues(alpha: 0.14),
+      hoverColor: colors.primary.withValues(alpha: 0.08),
+      splashColor: colors.primary.withValues(alpha: 0.14),
+      iconTheme: IconThemeData(
+        size: AppDimensions.iconMd,
+        color: colors.textSecondary,
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(
+            Size.square(AppDimensions.minTouchTarget),
+          ),
+          overlayColor: interactionOverlay,
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: colors.primary,
+        linearTrackColor: colors.primary.withValues(alpha: 0.22),
+        linearMinHeight: AppDimensions.progressHeight,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
+        stopIndicatorRadius: 0,
+        trackGap: 0,
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: colors.background,
         foregroundColor: colors.textPrimary,
-        scrolledUnderElevation: 0,
+        systemOverlayStyle: brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+        scrolledUnderElevation: AppDimensions.flatElevation,
         centerTitle: false,
-        titleTextStyle: text.titleLarge,
+        titleTextStyle: text.headlineMedium,
       ),
       cardTheme: CardThemeData(
         color: colors.surface,
-        elevation: 0,
+        elevation: AppDimensions.flatElevation,
         margin: EdgeInsets.zero,
         shape: cardShape,
       ),
@@ -78,12 +123,13 @@ abstract final class AppTheme {
         fillColor: colors.surface,
         hintStyle: text.bodyMedium?.copyWith(color: colors.textSecondary),
         border: inputBorder(colors.border),
-        enabledBorder: inputBorder(
-          colors.textSecondary.withValues(alpha: 0.75),
-        ),
-        focusedBorder: inputBorder(colors.primary, 2),
+        enabledBorder: inputBorder(colors.textSecondary),
+        focusedBorder: inputBorder(colors.primary, AppDimensions.focusStroke),
         errorBorder: inputBorder(colors.error),
-        focusedErrorBorder: inputBorder(colors.error, 2),
+        focusedErrorBorder: inputBorder(
+          colors.error,
+          AppDimensions.focusStroke,
+        ),
         contentPadding: const EdgeInsets.all(AppDimensions.lg),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -101,7 +147,7 @@ abstract final class AppTheme {
           minimumSize: buttonSize,
           disabledForegroundColor: colors.textDisabled,
           padding: buttonPadding,
-          side: BorderSide(color: colors.border),
+          side: BorderSide(color: colors.textSecondary),
           shape: buttonShape,
           textStyle: text.labelLarge,
         ),
@@ -119,7 +165,7 @@ abstract final class AppTheme {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
-        elevation: 0,
+        elevation: AppDimensions.flatElevation,
         shape: cardShape,
       ),
       chipTheme: ChipThemeData(

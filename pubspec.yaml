@@ -66,8 +66,12 @@ flutter:
     - assets/audio/soundscapes/ocean_waves.mp3
     - assets/audio/soundscapes/thunderstorm.mp3
     - assets/fonts/Manrope-OFL.txt
+    - assets/fonts/Lora-OFL.txt
 
   fonts:
     - family: Manrope
       fonts:
         - asset: assets/fonts/Manrope.ttf
+    - family: Lora
+      fonts:
+        - asset: assets/fonts/Lora.ttf

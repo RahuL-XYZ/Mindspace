@@ -19,6 +19,12 @@ abstract final class AppDimensions {
   static const double radiusXl = 20;
   static const double radiusPill = 24;
 
+  static const double flatElevation = 0;
+  static const double focusStroke = 2;
+  static const double progressHeight = 6;
+  static const double moodIconSize = 32;
+  static const double narrowContentWidth = 520;
+
   static const double minTouchTarget = 48;
   static const double buttonHeight = 48;
   static const double iconSm = 18;

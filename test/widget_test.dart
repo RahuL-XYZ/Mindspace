@@ -58,9 +58,10 @@ void main() {
     expect(Theme.of(element).extension<MindspaceColors>(), isNotNull);
 
     // Navigate to Profile & switch to Dark Mode
-    await tester.tap(find.bySemanticsLabel('Profile'));
+    await tester.tap(find.byTooltip('Open profile'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(find.text('Dark'), 140);
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
 

@@ -74,49 +74,49 @@ void main() {
     expect(selected, MoodLevel.good);
   });
 
-  testWidgets('MindspaceApp renders Home and navigates across all 5 tabs', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({'mindspace_onboarding_done': true});
-    final prefs = await SharedPreferences.getInstance();
+  testWidgets(
+    'MindspaceApp renders Home and navigates across four tabs and opens Profile',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'mindspace_onboarding_done': true,
+      });
+      final prefs = await SharedPreferences.getInstance();
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-        child: const MindspaceApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: const MindspaceApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('How are you feeling?'), findsOneWidget);
+      expect(find.text('How are you feeling?'), findsOneWidget);
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AppBottomNavigation),
-        matching: find.text('Journal'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Thought Journal'), findsOneWidget);
+      await _openTab(tester, 'Journal');
+      expect(find.text('Thought Journal'), findsOneWidget);
 
-    await tester.tap(find.text('Insights'));
-    await tester.pumpAndSettle();
-    expect(find.text('No insights for this period'), findsOneWidget);
+      await _openTab(tester, 'Insights');
+      expect(find.text('No insights for this period'), findsOneWidget);
 
-    await _openTab(tester, 'Track');
-    expect(find.text('Life categories'), findsOneWidget);
-    await _openTab(tester, 'Today');
-    await tester.ensureVisible(find.text('Calm'));
-    await tester.tap(find.text('Calm'));
-    await tester.pumpAndSettle();
-    expect(find.text('Calm Your Mind'), findsOneWidget);
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+      await _openTab(tester, 'Life');
+      expect(find.text('Life categories'), findsOneWidget);
+      await _openTab(tester, 'Today');
+      await tester.scrollUntilVisible(find.text('Take a breathing break'), 180);
+      await tester.tap(find.text('Take a breathing break'));
+      await tester.pumpAndSettle();
+      expect(find.text('Guided Breathing'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Profile'));
-    await tester.pumpAndSettle();
-    expect(find.text('Profile & Settings'), findsOneWidget);
-  });
+      await _openTab(tester, 'Today');
+      await tester.scrollUntilVisible(find.byTooltip('Open profile'), -180);
+      await tester.ensureVisible(find.byTooltip('Open profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Open profile'));
+      await tester.pumpAndSettle();
+      expect(find.text('Profile & Settings'), findsOneWidget);
+    },
+  );
 
   testWidgets('ThoughtFormScreen validates required fields', (tester) async {
     await tester.pumpWidget(
@@ -164,14 +164,17 @@ void main() {
       for (final (tab, heading) in [
         ('Journal', 'Thought Journal'),
         ('Insights', 'No insights for this period'),
-        ('Track', 'Life categories'),
-        ('Profile', 'Profile & Settings'),
+        ('Life', 'Life categories'),
       ]) {
         await _openTab(tester, tab);
         expect(find.text(heading), findsOneWidget);
         expect(tester.takeException(), isNull, reason: tab);
       }
 
+      await _openTab(tester, 'Today');
+      await tester.tap(find.byTooltip('Open profile'));
+      await tester.pumpAndSettle();
+      expect(find.text('Profile & Settings'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Dark'), 140);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Dark'));
@@ -180,7 +183,8 @@ void main() {
         tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
         ThemeMode.dark,
       );
-      await _openTab(tester, 'Today');
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     },
   );
@@ -201,6 +205,7 @@ void main() {
 
     expect(HiveDatabase.moodBox.values.single.mood, MoodLevel.good);
     await tester.ensureVisible(find.text('Add details'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add details'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Low').last);
@@ -220,8 +225,7 @@ void main() {
 
     final today = DateTime.now();
     final previousDay = DateTime(today.year, today.month, today.day - 1);
-    await tester.ensureVisible(find.text('Choose date'));
-    await tester.pumpAndSettle();
+    await _openDateOptions(tester, today);
     await tester.tap(find.text('Choose date'));
     await tester.pumpAndSettle();
     final dialog = find.byType(DatePickerDialog);
@@ -236,9 +240,9 @@ void main() {
     await tester.tap(find.text(localizations.okButtonLabel));
     await tester.pumpAndSettle();
     expect(find.text(AppDateUtils.formatFullDate(previousDay)), findsOneWidget);
-    expect(find.text('Latest mood that day'), findsOneWidget);
-    await tester.ensureVisible(find.text('See history'));
-    await tester.tap(find.text('See history'));
+    expect(find.text('Day overview'), findsOneWidget);
+    await _openDateOptions(tester, previousDay);
+    await tester.tap(find.text('Mood history'));
     await tester.pumpAndSettle();
     expect(find.text('Mood History'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -262,7 +266,8 @@ void main() {
       await tester.pumpAndSettle();
       final today = AppDateUtils.dayKey(DateTime.now());
       final addWater = find.text('Add 250 mL water');
-      await tester.ensureVisible(addWater);
+      await tester.scrollUntilVisible(find.text('Water'), 180);
+      await tester.tap(find.text('Water'));
       await tester.pumpAndSettle();
       await _tapAndWrite(tester, addWater, HiveDatabase.lifeDayBox);
       expect(
@@ -270,7 +275,7 @@ void main() {
         250,
       );
 
-      await _openTab(tester, 'Track');
+      await _openTab(tester, 'Life');
       await tester.tap(find.text('All habits'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Add Habit'));
@@ -307,7 +312,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await _openTab(tester, 'Today');
-      await tester.ensureVisible(find.text('Life Calendar'));
+      await _openDateOptions(tester, DateTime.now());
       await tester.tap(find.text('Life Calendar'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Day'));
@@ -324,6 +329,66 @@ void main() {
   );
 
   testWidgets(
+    'Today saves an inline priority and remembers up to four selected metrics',
+    (tester) async {
+      tester.view.physicalSize = const Size(450, 950);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final prefs = await _onboardedPreferences();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: const MindspaceApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Add priority'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), 'Take a walk');
+      await _tapAndWrite(tester, find.text('Save'), HiveDatabase.lifeDayBox);
+      await _tapAndWrite(
+        tester,
+        find.byType(Checkbox),
+        HiveDatabase.lifeDayBox,
+      );
+      final day = AppDateUtils.dayKey(DateTime.now());
+      expect(
+        LifeDayRepository(HiveDatabase.lifeDayBox)
+            .read(day)
+            .completedPriorities,
+        1,
+      );
+
+      await tester.scrollUntilVisible(find.text('Customize'), 180);
+      await tester.tap(find.text('Customize'));
+      await tester.pumpAndSettle();
+      Finder metric(String label) =>
+          find.widgetWithText(CheckboxListTile, label);
+      await tester.scrollUntilVisible(metric('Sleep'), 140);
+      expect(
+        tester.widget<CheckboxListTile>(metric('Energy')).onChanged,
+        isNull,
+      );
+      await tester.tap(metric('Sleep'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(metric('Energy'), 140);
+      await tester.tap(metric('Energy'));
+      await tester.pumpAndSettle();
+      expect(
+        prefs.getStringList('today_tracking_metrics'),
+        unorderedEquals(['water', 'focus', 'screenTime', 'energy']),
+      );
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Energy'), 140);
+      expect(find.text('Sleep'), findsNothing);
+      await tester.runAsync(() => HiveDatabase.lifeDayBox.clear());
+    },
+  );
+
+  testWidgets(
     'Morning draft and evening completion persist after reopening Today',
     (tester) async {
       final prefs = await _onboardedPreferences();
@@ -335,6 +400,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       final today = AppDateUtils.dayKey(DateTime.now());
+      await _openDateOptions(tester, DateTime.now());
+      await tester.tap(find.text('Daily routines'));
+      await tester.pumpAndSettle();
       final morning = find.text('Morning check-in');
       await tester.ensureVisible(morning);
       await tester.tap(morning);
@@ -427,7 +495,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await _openTab(tester, 'Profile');
+      await tester.tap(find.byTooltip('Open profile'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Sign In / Create Account'));
       await tester.pumpAndSettle();
       final accountScroll = find
@@ -480,11 +549,19 @@ Future<SharedPreferences> _onboardedPreferences() async {
   return SharedPreferences.getInstance();
 }
 
+Future<void> _openDateOptions(WidgetTester tester, DateTime date) async {
+  final button = find.text(AppDateUtils.formatFullDate(date));
+  await tester.scrollUntilVisible(button, -180);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _openTab(WidgetTester tester, String label) async {
   await tester.tap(
     find.descendant(
       of: find.byType(AppBottomNavigation),
-      matching: find.text(label),
+      matching: find.byTooltip(label),
     ),
   );
   await tester.pumpAndSettle();
@@ -495,12 +572,20 @@ Future<void> _tapAndWrite(
   Finder button,
   Box<dynamic> box,
 ) async {
+  var written = false;
   await tester.runAsync(() async {
-    final change = box.watch().first.timeout(const Duration(seconds: 5));
+    box.watch().take(1).listen((_) => written = true);
     await tester.tap(button);
-    await change;
-    await box.flush();
   });
+  final timer = Stopwatch()..start();
+  while (!written && timer.elapsed < const Duration(seconds: 5)) {
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+  }
+  expect(written, isTrue, reason: 'Tapping $button should save');
+  await tester.runAsync(box.flush);
   await tester.pumpAndSettle();
 }
 

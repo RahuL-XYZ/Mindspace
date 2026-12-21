@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 abstract final class AppTypography {
   static const fontFamily = 'Manrope';
+  static const editorialFamily = 'Lora';
   static const fontFallback = ['Roboto', 'Arial'];
 
   static TextTheme buildTextTheme(Color primary, Color secondary) {
@@ -9,10 +10,11 @@ abstract final class AppTypography {
       double size,
       FontWeight weight, {
       bool muted = false,
+      bool editorial = false,
       double height = 1.35,
     }) {
       return TextStyle(
-        fontFamily: fontFamily,
+        fontFamily: editorial ? editorialFamily : fontFamily,
         fontFamilyFallback: fontFallback,
         fontSize: size,
         fontWeight: weight,
@@ -26,9 +28,9 @@ abstract final class AppTypography {
     const medium = FontWeight.w500;
     const semibold = FontWeight.w600;
     return TextTheme(
-      displayLarge: style(32, semibold, height: 1.18),
-      displayMedium: style(31, semibold, height: 1.18),
-      displaySmall: style(30, semibold, height: 1.18),
+      displayLarge: style(34, medium, editorial: true, height: 1.16),
+      displayMedium: style(32, medium, editorial: true, height: 1.18),
+      displaySmall: style(30, medium, editorial: true, height: 1.18),
       headlineLarge: style(28, semibold, height: 1.22),
       headlineMedium: style(26, semibold, height: 1.24),
       headlineSmall: style(20, semibold),

@@ -7,6 +7,7 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/utils/date_utils.dart';
+import '../../../../core/widgets/app_app_bar.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
@@ -125,19 +126,22 @@ class ProfileScreen extends ConsumerWidget {
     }
 
     return Scaffold(
+      appBar: MindspaceAppBar(
+        title: 'Profile & Settings',
+        actions: [
+          if (!context.canPop())
+            IconButton(
+              tooltip: 'Today',
+              icon: const Icon(Icons.today_outlined),
+              onPressed: () => context.go('/'),
+            ),
+        ],
+      ),
       body: SafeArea(
         bottom: false,
         child: ListView(
           padding: AppDimensions.pagePadding,
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                'Profile & Settings',
-                style: theme.textTheme.headlineMedium,
-              ),
-            ),
-            const SizedBox(height: AppDimensions.lg),
             ListTile(
               contentPadding: EdgeInsets.zero,
               onTap: () => _editName(context, ref, settings.userName),

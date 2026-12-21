@@ -55,51 +55,56 @@ class MindspaceColors extends ThemeExtension<MindspaceColors> {
   final Color accentCoral;
   final Color accentOchre;
 
+  Color get onSecondary => const Color(0xFF141830);
+  Color get information => accentBlue;
+  Color get chartPrimary => primary;
+  Color get chartGrid => border;
+
   Color get surfaceVariant => surfaceElevated;
   Color get inkButton => primary;
 
   static const light = MindspaceColors(
-    background: Color(0xFFF6F7F2),
+    background: Color(0xFFF4F5FA),
     surface: Color(0xFFFFFFFF),
-    surfaceElevated: Color(0xFFEDF1E9),
-    primary: Color(0xFF436B53),
+    surfaceElevated: Color(0xFFECEEF7),
+    primary: Color(0xFF5B4DD4),
     onPrimary: Color(0xFFFFFFFF),
-    primarySoft: Color(0xFFE1EBDF),
-    secondary: Color(0xFFA47D4B),
-    secondarySoft: Color(0xFFF2E9DC),
-    textPrimary: Color(0xFF202B24),
-    textSecondary: Color(0xFF536159),
-    textDisabled: Color(0xFF879189),
-    border: Color(0xFFDFE5DD),
-    success: Color(0xFF437C59),
-    warning: Color(0xFF956A2D),
-    error: Color(0xFFB94D4D),
+    primarySoft: Color(0xFFEBE7FF),
+    secondary: Color(0xFF7E72E5),
+    secondarySoft: Color(0xFFF0EEFF),
+    textPrimary: Color(0xFF181E3A),
+    textSecondary: Color(0xFF5A6282),
+    textDisabled: Color(0xFF8B92AD),
+    border: Color(0xFFE0E3F0),
+    success: Color(0xFF2E6F5E),
+    warning: Color(0xFF8F6224),
+    error: Color(0xFFB83B4A),
     onError: Color(0xFFFFFFFF),
-    accentBlue: Color(0xFF426F78),
-    accentCoral: Color(0xFF925D50),
-    accentOchre: Color(0xFF8B6535),
+    accentBlue: Color(0xFF3E6896),
+    accentCoral: Color(0xFF9E5A6B),
+    accentOchre: Color(0xFF876335),
   );
 
   static const dark = MindspaceColors(
-    background: Color(0xFF121815),
-    surface: Color(0xFF1D2621),
-    surfaceElevated: Color(0xFF25332A),
-    primary: Color(0xFFA8C5A0),
-    onPrimary: Color(0xFF17271B),
-    primarySoft: Color(0xFF2E4234),
-    secondary: Color(0xFFD9BC91),
-    secondarySoft: Color(0xFF3A3226),
-    textPrimary: Color(0xFFF2F3ED),
-    textSecondary: Color(0xFFB3BEB5),
-    textDisabled: Color(0xFF77847A),
-    border: Color(0xFF344138),
-    success: Color(0xFF91B99A),
-    warning: Color(0xFFD9BC91),
-    error: Color(0xFFE09595),
-    onError: Color(0xFF381918),
-    accentBlue: Color(0xFF9DBFC4),
-    accentCoral: Color(0xFFD4A89D),
-    accentOchre: Color(0xFFD9BC91),
+    background: Color(0xFF0D1120),
+    surface: Color(0xFF161C33),
+    surfaceElevated: Color(0xFF1F2744),
+    primary: Color(0xFFB7ACFF),
+    onPrimary: Color(0xFF121630),
+    primarySoft: Color(0xFF2A2E52),
+    secondary: Color(0xFF9E91F8),
+    secondarySoft: Color(0xFF262A4D),
+    textPrimary: Color(0xFFEEF0FA),
+    textSecondary: Color(0xFF9CA5C7),
+    textDisabled: Color(0xFF6D7596),
+    border: Color(0xFF2B3354),
+    success: Color(0xFF84C4AE),
+    warning: Color(0xFFDFBA84),
+    error: Color(0xFFEC8F9A),
+    onError: Color(0xFF361319),
+    accentBlue: Color(0xFF8FB4E8),
+    accentCoral: Color(0xFFE0A3B2),
+    accentOchre: Color(0xFFDFBA84),
   );
 
   @override

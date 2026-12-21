@@ -14,10 +14,12 @@ class PriorityList extends ConsumerWidget {
     super.key,
     required this.day,
     this.title = 'Top priorities',
+    this.compact = false,
   });
 
   final String day;
   final String title;
+  final bool compact;
 
   Future<void> _edit(
     BuildContext context,
@@ -44,7 +46,8 @@ class PriorityList extends ConsumerWidget {
               priority
             else if (input.isNotEmpty)
               DailyPriority(id, input, completed: priority.completed),
-          if (item == null) DailyPriority(id, input),
+          if (item == null && record.priorities.length < 3)
+            DailyPriority(id, input),
         ];
         return record.copyWith(priorities: priorities);
       }),
@@ -56,54 +59,56 @@ class PriorityList extends ConsumerWidget {
     final items = ref.watch(lifeDayProvider(day)).priorities;
     final future = AppDateUtils.parseDay(day)!
         .isAfter(AppDateUtils.dateOnly(DateTime.now()));
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SectionHeader(
-            title: title,
-            actionLabel: items.length < 3 ? 'Add priority' : null,
-            onAction: items.length < 3 ? () => _edit(context, ref, null) : null,
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: title,
+          actionLabel: items.length < 3 ? 'Add priority' : null,
+          onAction: items.length < 3 ? () => _edit(context, ref, null) : null,
+        ),
+        if (items.isEmpty)
+          Text(
+            'Choose up to three things to focus on.',
+            style: Theme.of(context).textTheme.bodySmall,
           ),
-          if (items.isEmpty)
-            const Text('Choose up to three things to focus on.'),
-          for (final item in items)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Checkbox(
-                value: item.completed,
-                onChanged: future
-                    ? null
-                    : (done) => saveTrackingChange(
-                        context,
-                        () => editLifeDay(
-                          ref,
-                          day,
-                          (record) => record.copyWith(
-                            priorities: [
-                              for (final current in record.priorities)
-                                if (current.id == item.id)
-                                  DailyPriority(
-                                    current.id,
-                                    current.title,
-                                    completed: done!,
-                                  )
-                                else
-                                  current,
-                            ],
-                          ),
+        for (final item in compact ? items.take(3) : items)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Checkbox(
+              value: item.completed,
+              onChanged: future
+                  ? null
+                  : (done) => saveTrackingChange(
+                      context,
+                      () => editLifeDay(
+                        ref,
+                        day,
+                        (record) => record.copyWith(
+                          priorities: [
+                            for (final current in record.priorities)
+                              if (current.id == item.id)
+                                DailyPriority(
+                                  current.id,
+                                  current.title,
+                                  completed: done!,
+                                )
+                              else
+                                current,
+                          ],
                         ),
                       ),
-              ),
-              title: Text(item.title),
-              trailing: IconButton(
-                tooltip: 'Edit priority',
-                onPressed: () => _edit(context, ref, item),
-                icon: const Icon(Icons.edit_outlined),
-              ),
+                    ),
             ),
-        ],
-      ),
+            title: Text(item.title),
+            trailing: IconButton(
+              tooltip: 'Edit priority',
+              onPressed: () => _edit(context, ref, item),
+              icon: const Icon(Icons.edit_outlined),
+            ),
+          ),
+      ],
     );
+    return compact ? content : AppCard(child: content);
   }
 }

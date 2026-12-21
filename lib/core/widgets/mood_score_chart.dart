@@ -110,7 +110,7 @@ class MoodScoreChart extends StatelessWidget {
                   drawVerticalLine: false,
                   horizontalInterval: 1,
                   getDrawingHorizontalLine: (_) =>
-                      FlLine(color: colors.border, strokeWidth: 1),
+                      FlLine(color: colors.chartGrid, strokeWidth: 1),
                 ),
                 titlesData: FlTitlesData(
                   topTitles: const AxisTitles(),
@@ -177,7 +177,7 @@ class MoodScoreChart extends StatelessWidget {
                 lineBarsData: [
                   LineChartBarData(
                     spots: spots,
-                    color: colors.primary,
+                    color: colors.chartPrimary,
                     barWidth: 2,
                     isStrokeCapRound: true,
                     dotData: FlDotData(
@@ -185,7 +185,7 @@ class MoodScoreChart extends StatelessWidget {
                       getDotPainter: (spot, _, _, _) => FlDotCirclePainter(
                         radius: 3.5,
                         color: MoodLevel.values[spot.y.round() - 1].color,
-                        strokeColor: colors.primary,
+                        strokeColor: colors.chartPrimary,
                         strokeWidth: 1.5,
                       ),
                     ),

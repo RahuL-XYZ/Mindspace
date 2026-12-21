@@ -81,7 +81,7 @@ class _DailyAffirmationCardState extends State<DailyAffirmationCard> {
                       child: Text(
                         AppStrings.affirmations[_index],
                         key: ValueKey(_index),
-                        style: text.titleLarge,
+                        style: text.displaySmall,
                       ),
                     ),
                   ),

@@ -24,7 +24,7 @@ class TrackScreen extends ConsumerWidget {
     final key = AppDateUtils.dayKey(date);
     final progress = ref.watch(habitProgressProvider);
     return Scaffold(
-      appBar: const MindspaceAppBar(title: 'Track', showBack: false),
+      appBar: const MindspaceAppBar(title: 'Life', showBack: false),
       body: ListView(
         padding: AppDimensions.pagePadding,
         children: [

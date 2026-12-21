@@ -24,10 +24,36 @@ class DayPreferencesScreen extends ConsumerWidget {
           'Today sections',
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        onReorder: (from, to) =>
+        onReorderItem: (from, to) =>
             saveTrackingChange(context, () => actions.move(from, to)),
         footer: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const SizedBox(height: AppDimensions.xxl),
+            Text(
+              'Essential tracking',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const Text('Choose up to four metrics for Today.'),
+            for (final metric in TodayMetric.values)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(metric.label),
+                value: preferences.metrics.contains(metric),
+                onChanged:
+                    preferences.metrics.contains(metric) ||
+                        preferences.metrics.length < TodayMetric.limit
+                    ? (visible) => saveTrackingChange(
+                        context,
+                        () => actions.setMetric(metric, visible!),
+                      )
+                    : null,
+              ),
+            const SizedBox(height: AppDimensions.xxl),
+            Text(
+              'Daily routines',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             for (final period in CheckInPeriod.values)
               ExpansionTile(
                 title: Text(period.label),

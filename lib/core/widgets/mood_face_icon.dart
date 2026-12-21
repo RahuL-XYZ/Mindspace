@@ -4,35 +4,51 @@ import '../../features/mood/data/models/mood_entry.dart';
 import '../theme/app_colors.dart';
 
 class MoodFaceIcon extends StatelessWidget {
-  const MoodFaceIcon({super.key, required this.mood, this.size = 44});
+  const MoodFaceIcon({
+    super.key,
+    required this.mood,
+    this.size = 44,
+    this.monochrome = false,
+  });
 
   final MoodLevel mood;
   final double size;
+  final bool monochrome;
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
       size: Size.square(size),
-      painter: _MoodFacePainter(mood),
+      painter: _MoodFacePainter(
+        mood,
+        monochrome ? context.mindspaceColors.textPrimary : AppColors.moodInk,
+        monochrome ? null : mood.color,
+      ),
     );
   }
 }
 
 class _MoodFacePainter extends CustomPainter {
-  const _MoodFacePainter(this.mood);
+  const _MoodFacePainter(this.mood, this.inkColor, this.background);
 
   final MoodLevel mood;
+  final Color inkColor;
+  final Color? background;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 40, size.height / 40);
     final ink = Paint()
-      ..color = AppColors.moodInk
+      ..color = inkColor
       ..strokeWidth = 1.65
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
-    final fill = Paint()..color = AppColors.moodInk;
-    canvas.drawCircle(const Offset(20, 20), 20, Paint()..color = mood.color);
+    final fill = Paint()..color = inkColor;
+    if (background case final color?) {
+      canvas.drawCircle(const Offset(20, 20), 20, Paint()..color = color);
+    } else {
+      canvas.drawCircle(const Offset(20, 20), 18, ink);
+    }
 
     for (final x in [14.0, 26.0]) {
       if (mood == MoodLevel.great) {
@@ -93,5 +109,8 @@ class _MoodFacePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MoodFacePainter oldDelegate) => oldDelegate.mood != mood;
+  bool shouldRepaint(_MoodFacePainter oldDelegate) =>
+      oldDelegate.mood != mood ||
+      oldDelegate.inkColor != inkColor ||
+      oldDelegate.background != background;
 }

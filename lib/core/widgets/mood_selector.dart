@@ -10,10 +10,12 @@ class MoodSelector extends StatelessWidget {
     super.key,
     required this.selectedMood,
     required this.onSelected,
+    this.monochrome = false,
   });
 
   final MoodLevel? selectedMood;
   final ValueChanged<MoodLevel> onSelected;
+  final bool monochrome;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +61,11 @@ class MoodSelector extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
-                          MoodFaceIcon(mood: mood, size: 34),
+                          MoodFaceIcon(
+                            mood: mood,
+                            size: AppDimensions.moodIconSize,
+                            monochrome: monochrome,
+                          ),
                           const SizedBox(height: AppDimensions.xs),
                           Text(
                             mood.label,
